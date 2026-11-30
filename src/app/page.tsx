@@ -8,7 +8,6 @@ import Intro from "@/components/home/Intro";
 import Collections from "@/components/home/Collections";
 import Quote from "@/components/home/Quote";
 import TheWeave from "@/components/home/TheWeave";
-import Banner from "@/components/home/Banner";
 import MadeForEmirates from "@/components/home/MadeForEmirates";
 import Instagram from "@/components/home/Instagram";
 import Newsletter from "@/components/home/Newsletter";
@@ -30,7 +29,6 @@ export default function Home() {
         <Collections />
         <Quote />
         <TheWeave />
-        <Banner />
         <MadeForEmirates />
         <Instagram />
         <Newsletter />

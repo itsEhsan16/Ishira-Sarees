@@ -31,7 +31,7 @@ export default function CollectionCard({
       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-b from-[rgba(30,6,7,0)] to-[rgba(30,6,7,0.75)] transition-opacity duration-700 group-hover:opacity-90" />
       <div className="absolute bottom-8 left-8 right-8 flex flex-col items-start gap-2.5 text-ivory">
         <p className="t-label">({count} Sarees)</p>
-        <h3 className="font-display text-[clamp(40px,3.61vw,52px)] leading-none tracking-[0.01em]">{name}</h3>
+        <h3 className="font-display text-[clamp(34px,3vw,44px)] leading-none tracking-[0.01em]">{name}</h3>
         <span className="t-ui inline-flex items-center gap-2.5">
           <span className="link-u">Explore</span>
           <ArrowIcon tone="ivory" className="transition-transform duration-500 ease-(--ease-silk) group-hover:translate-x-1.5" />
