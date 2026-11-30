@@ -8,7 +8,7 @@ export default function Intro() {
       <div className="relative size-[88px]" data-spin-in>
         <Image src="/images/motif-peacock.png" alt="" fill sizes="88px" className="object-contain" />
       </div>
-      <p className="t-statement max-w-[980px] text-muted" data-word-fill>
+      <p className="t-statement w-full text-muted" data-word-fill>
         <span className="text-ink">{intro.lead}</span>
         <span>{intro.rest}</span>
       </p>

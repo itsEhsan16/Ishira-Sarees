@@ -109,12 +109,6 @@ export const weave = {
   ],
 };
 
-export const banner = {
-  title: "Heritage you can hold.",
-  label: "(05) The zari, up close",
-  image: "/images/banner.jpg",
-};
-
 export const emirates = {
   label: "(06) Made for the Emirates",
   title: ["Rooted in Kanchipuram.", "At home in Dubai."],

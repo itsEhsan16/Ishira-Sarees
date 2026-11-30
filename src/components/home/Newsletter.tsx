@@ -27,7 +27,7 @@ export default function Newsletter() {
           <div className="absolute inset-0 bg-tint-newsletter opacity-85 mix-blend-color" />
           <div className="relative flex flex-col items-center gap-6 text-center text-bg" data-stagger>
             <p className="t-label text-gold">{newsletter.label}</p>
-            <h2 id="newsletter-title" className="font-display text-[clamp(44px,5.28vw,76px)] leading-none tracking-[0.01em]">
+            <h2 id="newsletter-title" className="font-display text-[clamp(38px,4.2vw,58px)] leading-none tracking-[0.01em]">
               {newsletter.title}
             </h2>
             <p className="t-body-l max-w-[460px]">{newsletter.body}</p>

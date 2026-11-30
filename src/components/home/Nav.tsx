@@ -7,10 +7,9 @@ import { Emblem } from "@/components/ui/primitives";
 import { useLenis } from "@/components/motion/SmoothScroll";
 
 /**
- * Figma 77:1612 — Section / Nav.
- * A fixed header bar holds the links. The brand (emblem + ISHIRA) starts large
- * and stacked under the bar; as you scroll, PageMotion glides it into a compact
- * row in the centre of the bar ([data-brand-*]).
+ * Section / Nav — a fixed header bar: links left, compact logo (emblem +
+ * ISHIRA) centred, actions right. Looks the same at the top of the page and
+ * while scrolling.
  */
 export default function Nav() {
   const [open, setOpen] = useState(false);
@@ -25,8 +24,7 @@ export default function Nav() {
   return (
     <>
       {/* Fixed bar */}
-      <header className="fixed inset-x-0 top-0 z-40 h-[72px]" data-hero-nav>
-        <div aria-hidden data-header-bg className="absolute inset-0 border-b border-ink/10 bg-bg opacity-0" />
+      <header className="fixed inset-x-0 top-0 z-40 h-[72px] border-b border-ink/10 bg-bg" data-hero-nav>
         <nav className="container-x t-nav relative flex h-full items-center justify-between text-ink" aria-label="Primary">
           <ul className="hidden gap-7 md:flex" data-hero-links>
             {nav.links.map((l) => (
@@ -56,32 +54,26 @@ export default function Nav() {
               </li>
             ))}
           </ul>
+
+          {/* Compact logo, centred in the bar (emblem 46px tall, 34px on phones) */}
+          <Link
+            href="/"
+            aria-label="Ishira — home"
+            className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 md:gap-3"
+          >
+            <span className="block w-[58px] md:w-[78px]" data-brand-in>
+              <Emblem priority sizes="78px" />
+            </span>
+            <span className="t-brand whitespace-nowrap text-[20px] md:text-[30px]" data-brand-in>
+              ISHIRA
+            </span>
+          </Link>
         </nav>
       </header>
 
-      {/* Brand layer — fixed once JS runs, absolute (scrolls away) without it */}
-      <div className="brand-layer pointer-events-none inset-x-0 top-[43px] z-50 flex flex-col items-center gap-[7px]" data-hero-nav>
-        <Link
-          href="/"
-          aria-label="Ishira — home"
-          className="pointer-events-auto block w-[min(231px,44vw)] origin-top-left will-change-transform"
-          data-brand-emblem
-        >
-          <div data-brand-in>
-            <Emblem priority sizes="(min-width: 768px) 231px, 44vw" />
-          </div>
-        </Link>
-        <Link href="/" tabIndex={-1} aria-hidden className="pointer-events-auto block origin-top-left will-change-transform" data-brand-word>
-          <p className="t-brand whitespace-nowrap text-[clamp(31px,4.08vw,58.8px)]" data-brand-in>
-            ISHIRA
-          </p>
-        </Link>
-      </div>
-
-      {/* In-flow space the large brand occupies, then the tagline */}
-      <div className="container-x pb-2">
-        <div aria-hidden className="h-[calc(43px+min(231px,44vw)*920/1565+7px+clamp(31px,4.08vw,58.8px))]" />
-        <div className="t-label mt-1 flex w-full flex-col items-center gap-2 text-center text-primary md:flex-row md:justify-between md:text-left">
+      {/* Space under the fixed bar, then the tagline */}
+      <div className="container-x pb-2 pt-[calc(72px+20px)]">
+        <div className="t-label flex w-full flex-col items-center gap-2 text-center text-primary md:flex-row md:justify-between md:text-left">
           <p data-hero-tag="left">{nav.taglineLeft}</p>
           <p data-hero-tag="right">{nav.taglineRight}</p>
         </div>
