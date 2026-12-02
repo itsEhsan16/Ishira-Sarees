@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { nav } from "@/content/home";
 import { Emblem } from "@/components/ui/primitives";
@@ -9,10 +10,11 @@ import { useLenis } from "@/components/motion/SmoothScroll";
 /**
  * Section / Nav — a fixed header bar: links left, compact logo (emblem +
  * ISHIRA) centred, actions right. Looks the same at the top of the page and
- * while scrolling.
+ * while scrolling. `tagline` shows the small tagline row under the bar.
  */
-export default function Nav() {
+export default function Nav({ tagline = true }: { tagline?: boolean }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const lenis = useLenis();
 
   useEffect(() => {
@@ -29,7 +31,11 @@ export default function Nav() {
           <ul className="hidden gap-7 md:flex" data-hero-links>
             {nav.links.map((l) => (
               <li key={l.label}>
-                <Link href={l.href} className="link-u">
+                <Link
+                  href={l.href}
+                  aria-current={pathname === l.href ? "page" : undefined}
+                  className="link-u aria-[current=page]:bg-size-[100%_1px]"
+                >
                   {l.label}
                 </Link>
               </li>
@@ -72,7 +78,8 @@ export default function Nav() {
       </header>
 
       {/* Space under the fixed bar, then the tagline */}
-      <div className="container-x pb-2 pt-[calc(72px+20px)]">
+      {!tagline && <div aria-hidden className="h-[72px]" />}
+      <div className={`container-x pb-2 pt-[calc(72px+20px)] ${tagline ? "" : "hidden"}`}>
         <div className="t-label flex w-full flex-col items-center gap-2 text-center text-primary md:flex-row md:justify-between md:text-left">
           <p data-hero-tag="left">{nav.taglineLeft}</p>
           <p data-hero-tag="right">{nav.taglineRight}</p>

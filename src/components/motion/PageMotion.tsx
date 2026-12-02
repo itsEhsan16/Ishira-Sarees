@@ -52,32 +52,32 @@ export default function PageMotion({ children }: { children: ReactNode }) {
             emblem?.decode?.().catch(() => undefined) ?? Promise.resolve(),
             new Promise((r) => setTimeout(r, 1200)),
           ]).then(() => intro.play());
+          // Add a step only when its elements exist — inner pages have no hero,
+          // and GSAP warns about empty targets.
+          const step = (targets: Element[] | Element | undefined, vars: gsap.TweenVars, at: number) => {
+            const list = Array.isArray(targets) ? targets : targets ? [targets] : [];
+            if (list.length) intro.from(list, vars, at);
+          };
           const [emblemIn, wordIn] = q("[data-brand-in]");
-          intro
-            .from(emblemIn, { autoAlpha: 0, scale: 0.92, y: 6, duration: 1.4 }, 0)
-            .from(wordIn, { autoAlpha: 0, x: -8, duration: 1.4 }, 0.12)
-            .from(q("[data-hero-links]"), { autoAlpha: 0, y: -14, stagger: 0.08, duration: 1 }, 0.35)
-            .from(q('[data-hero-tag="left"]'), { autoAlpha: 0, x: -40 }, 0.5)
-            .from(q('[data-hero-tag="right"]'), { autoAlpha: 0, x: 40 }, 0.5)
-            .from(
-              q("[data-hero-frame]"),
-              { clipPath: "inset(10% 7% 0% 7% round 24px)", duration: 1.9, ease: "expo.inOut" },
-              0.35,
-            )
-            .from(q("[data-hero-frame] [data-parallax]"), { scale: 1.25, duration: 2.4, ease: "expo.out" }, 0.35);
-          if (heroSplit) intro.from(heroSplit.lines, { yPercent: 110, stagger: 0.1, duration: 1.4 }, 1.05);
-          intro.from(
-            q("[data-hero-copy] > :not([data-hero-title])"),
-            { autoAlpha: 0, y: 24, stagger: 0.08, duration: 1.2 },
-            1.15,
-          );
+          step(emblemIn, { autoAlpha: 0, scale: 0.92, y: 6, duration: 1.4 }, 0);
+          step(wordIn, { autoAlpha: 0, x: -8, duration: 1.4 }, 0.12);
+          step(q("[data-hero-links]"), { autoAlpha: 0, y: -14, stagger: 0.08, duration: 1 }, 0.35);
+          step(q('[data-hero-tag="left"]'), { autoAlpha: 0, x: -40 }, 0.5);
+          step(q('[data-hero-tag="right"]'), { autoAlpha: 0, x: 40 }, 0.5);
+          step(q("[data-hero-frame]"), { clipPath: "inset(10% 7% 0% 7% round 24px)", duration: 1.9, ease: "expo.inOut" }, 0.35);
+          step(q("[data-hero-frame] [data-parallax]"), { scale: 1.25, duration: 2.4, ease: "expo.out" }, 0.35);
+          if (heroSplit) step(heroSplit.lines, { yPercent: 110, stagger: 0.1, duration: 1.4 }, 1.05);
+          step(q("[data-hero-copy] > :not([data-hero-title])"), { autoAlpha: 0, y: 24, stagger: 0.08, duration: 1.2 }, 1.15);
 
-          // Hero copy drifts up slightly faster than the image on scroll
-          gsap.to(q("[data-hero-copy]"), {
-            yPercent: -18,
-            ease: "none",
-            scrollTrigger: { trigger: q("[data-hero-frame]")[0], start: "top top", end: "bottom top", scrub: true },
-          });
+          // Hero copy drifts up slightly faster than the image on scroll (homepage only)
+          const heroFrame = q("[data-hero-frame]")[0];
+          if (heroFrame) {
+            gsap.to(q("[data-hero-copy]"), {
+              yPercent: -18,
+              ease: "none",
+              scrollTrigger: { trigger: heroFrame, start: "top top", end: "bottom top", scrub: true },
+            });
+          }
 
           /* ---------- Generic reveals ---------- */
           q("[data-reveal]").forEach((el) => {
