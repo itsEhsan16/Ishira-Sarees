@@ -5,7 +5,7 @@ export const nav = {
   links: [
     { label: "Shop", href: "/shop" },
     { label: "Collections", href: "/collections" },
-    { label: "The Weave", href: "#the-weave" },
+    { label: "The Weave", href: "/the-weave" },
     { label: "Journal", href: "/journal" },
   ],
   actions: [
@@ -13,15 +13,15 @@ export const nav = {
     { label: "Wishlist", href: "/account/wishlist" },
     { label: "Bag (0)", href: "/cart" },
   ],
-  taglineLeft: "(Kanjivaram Silk Sarees)",
-  taglineRight: "Woven in Kanchipuram — Worn in the Emirates",
+  taglineLeft: "Kanjivaram silk sarees",
+  taglineRight: "Made in Kanchipuram · Delivered in the UAE",
 };
 
 export const hero = {
-  label: "(01) The Kanjivaram Edit",
-  title: ["Heritage,", "hand-woven."],
-  body: "Pure mulberry silk and real zari, woven on wooden handlooms in Kanchipuram by master weavers — now arriving in the UAE.",
-  cta: { label: "Shop the Collection", href: "/shop" },
+  label: "New arrivals",
+  title: ["Handwoven", "silk sarees."],
+  body: "Pure silk and real zari, made by hand in Kanchipuram. Delivered across the UAE.",
+  cta: { label: "Shop sarees", href: "/shop" },
   image: "/images/hero.jpg",
 };
 
@@ -32,7 +32,7 @@ export type Product = {
   name: string;
   detail: string;
   priceAed: number;
-  tag: string;
+  tag?: string;
   /** Main photo (folded flat-lay) */
   image: string;
   /** Shown on hover (draped on the mannequin) */
@@ -59,7 +59,7 @@ export const bestsellers: Product[] = [
 
 export const intro = {
   lead: "Welcome to Ishira.",
-  rest: " Every saree begins as a thread of mulberry silk and a spool of real zari — and ends as an heirloom, woven by hand over weeks, meant to be worn for a lifetime and passed on.",
+  rest: " We bring handwoven silk sarees from Kanchipuram to the UAE, chosen one by one.",
 };
 
 export const collections = [
@@ -69,40 +69,40 @@ export const collections = [
 ];
 
 export const quote = {
-  text: "“A Kanjivaram is never sewn. It is woven — thread by thread, for a lifetime.”",
-  source: "— From the looms of Kanchipuram",
+  text: "“Every saree is woven by hand. No two are the same.”",
+  source: "— Made in Kanchipuram",
 };
 
 export const weave = {
-  label: "(04) The Weave",
-  title: ["The Story of", "a Kanjivaram"],
-  body: "A Kanjivaram is known by its weight, its sheen and its border. Here is what goes into one — and why it outlives the person who first wears it.",
+  label: "The Weave",
+  title: ["How a saree", "is made"],
+  body: "Four steps, all done by hand. This is what makes a Kanjivaram last.",
   chapters: [
     {
-      numeral: "[ I ]",
+      numeral: "Step 1",
       title: "The Silk",
-      body: "Pure mulberry silk, twisted into three-ply yarn and dyed in small batches. The heavier thread gives a Kanjivaram its weight, its drape and the depth of its colour.",
+      body: "Pure mulberry silk, twisted into a strong thread. It gives the saree its weight and rich colour.",
       meta: "Mulberry silk · 3-ply yarn",
       image: "/images/story-silk.jpg",
     },
     {
-      numeral: "[ II ]",
+      numeral: "Step 2",
       title: "The Zari",
-      body: "Silk thread wrapped in fine silver, then gilded with gold. Real zari ages gracefully and keeps its quiet glow — the clearest mark of an authentic Kanjivaram.",
-      meta: "Silver core · Gold gilt",
+      body: "Silk thread wrapped in silver and coated in gold. Real zari keeps its shine for years.",
+      meta: "Silver and gold",
       image: "/images/story-zari.jpg",
     },
     {
-      numeral: "[ III ]",
-      title: "The Korvai",
-      body: "Body and border are woven separately and interlocked by hand, three shuttles at a time. The join is so strong that the border will never come loose.",
-      meta: "Three-shuttle interlock",
+      numeral: "Step 3",
+      title: "The Border",
+      body: "The body and border are woven apart, then joined by hand. The border never comes loose.",
+      meta: "Hand-joined border",
       image: "/images/story-korvai.jpg",
     },
     {
-      numeral: "[ IV ]",
+      numeral: "Step 4",
       title: "The Loom",
-      body: "On a wooden pit loom, a master weaver and an assistant work together for two to four weeks. Every motif — peacock, swan, mango, checks — is counted by hand, never printed.",
+      body: "Two weavers work one wooden loom for 2 to 4 weeks. Every pattern is woven, never printed.",
       meta: "14–28 days on the loom",
       image: "/images/story-loom.jpg",
     },
@@ -110,21 +110,21 @@ export const weave = {
 };
 
 export const emirates = {
-  label: "(06) Made for the Emirates",
-  title: ["Rooted in Kanchipuram.", "At home in Dubai."],
-  body: "Visit our studio for a private viewing and a draping session — we will help you choose, pleat and pin your first Kanjivaram.",
-  cta: { label: "Book a Draping Session", href: "/draping-studio" },
+  label: "Visit us in Dubai",
+  title: ["Made in Kanchipuram.", "Available in Dubai."],
+  body: "Visit our Dubai studio to see the sarees in person. We can also help you drape one.",
+  cta: { label: "Book a visit", href: "/draping-studio" },
   image: "/images/mural.jpg",
   care: [
-    { n: "01", title: "Silk Mark Certified", body: "Every saree carries the Silk Mark tag — a guarantee of pure silk." },
-    { n: "02", title: "Handloom Woven", body: "Traceable to the weaving cluster in Kanchipuram where it was made." },
-    { n: "03", title: "Free UAE Delivery", body: "Complimentary, insured delivery across all seven Emirates." },
-    { n: "04", title: "Draping in Dubai", body: "Book a private draping and fitting session at our studio." },
+    { n: "01", title: "Silk Mark Certified", body: "Every saree has a Silk Mark tag for pure silk." },
+    { n: "02", title: "Handloom Woven", body: "Made on a handloom in Kanchipuram." },
+    { n: "03", title: "Free UAE Delivery", body: "Free, insured delivery across the UAE." },
+    { n: "04", title: "Draping in Dubai", body: "Get help draping your saree at our studio." },
   ],
 };
 
 export const instagram = {
-  label: "(07) Follow @ishira.ae",
+  label: "Follow @ishira.ae",
   href: "https://instagram.com/ishira.ae",
   tiles: [
     { src: "/images/ig-1.jpg" },
@@ -133,20 +133,20 @@ export const instagram = {
     { src: "/images/product-2.jpg" },
     { src: "/images/ig-3.jpg" },
   ],
-  line: "We weave heritage you can wear.",
+  line: "Follow us for new arrivals.",
 };
 
 export const newsletter = {
-  label: "(08) The Loom Letter",
-  title: "Be first to the loom",
-  body: "New weaves, private previews and stories from Kanchipuram — once a month.",
+  label: "Newsletter",
+  title: "Get new arrivals first",
+  body: "New sarees and offers, once a month.",
   placeholder: "Your email address",
   image: "/images/newsletter.jpg",
 };
 
 export const footer = {
-  label: "(Ishira)",
-  line: "Each saree is a heritage, woven to be passed on.",
+  label: "Ishira",
+  line: "Handwoven Kanjivaram sarees, delivered across the UAE.",
   columns: [
     {
       title: "Shop",
@@ -162,7 +162,7 @@ export const footer = {
       title: "Ishira",
       links: [
         { label: "Our Story", href: "/about" },
-        { label: "The Weave", href: "#the-weave" },
+        { label: "The Weave", href: "/the-weave" },
         { label: "Journal", href: "/journal" },
         { label: "Draping Studio", href: "/draping-studio" },
       ],

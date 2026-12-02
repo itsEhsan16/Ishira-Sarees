@@ -48,6 +48,32 @@ export function HeartIcon({ className = "" }: { className?: string }) {
   );
 }
 
+/**
+ * Renders a single-colour Figma SVG icon (e.g. /icons/chevron.svg) in the
+ * current text colour, using the file as a CSS mask — so the icon follows the
+ * site theme without editing the exported asset.
+ */
+export function MaskIcon({ src, size, className = "" }: { src: string; size: number; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-block shrink-0 bg-current ${className}`}
+      style={{
+        width: size,
+        height: size,
+        maskImage: `url(${src})`,
+        WebkitMaskImage: `url(${src})`,
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+        maskPosition: "center",
+        WebkitMaskPosition: "center",
+      }}
+    />
+  );
+}
+
 /* ---------- Logo ---------- */
 
 /** Brand emblem: transparent cut-out of the client logo (1565 × 920). */

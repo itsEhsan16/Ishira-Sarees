@@ -53,7 +53,7 @@ export default function Bestsellers() {
 
   return (
     <section className="container-x flex flex-col items-start gap-6 pt-section" aria-labelledby="bestsellers-label">
-      <SectionHeader label="(02) Bestsellers" link={{ label: "View Shop", href: "/shop" }} />
+      <SectionHeader label="Bestsellers" link={{ label: "View Shop", href: "/shop" }} />
       <h2 id="bestsellers-label" className="sr-only">
         Bestsellers
       </h2>

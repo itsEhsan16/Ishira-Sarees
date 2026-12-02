@@ -37,9 +37,11 @@ export default function ProductCard({ product, priority }: { product: Product; p
             )}
           </div>
         </Link>
-        <span className="t-label pointer-events-none absolute left-4 top-4 rounded-full bg-ivory px-2.5 py-1.5 text-oxblood">
-          {product.tag}
-        </span>
+        {product.tag && (
+          <span className="t-label pointer-events-none absolute left-4 top-4 rounded-full bg-ivory px-2.5 py-1.5 text-oxblood">
+            {product.tag}
+          </span>
+        )}
         {/* ivory chip keeps the heart visible on dark photos */}
         <button
           type="button"
