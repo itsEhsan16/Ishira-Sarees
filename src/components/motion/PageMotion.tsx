@@ -20,6 +20,8 @@ import { gsap, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
  *  data-marquee=±1    woven border tiles drift; speed follows scroll velocity
  *  data-card-img      card image settles from a slight zoom on enter
  *  data-hero-*        page-load timeline (nav, logo, hero frame)
+ *  data-brand-*       large homepage logo glides into the fixed header on scroll
+ *  data-hscroll       pinned strip whose track moves right to left on scroll
  */
 export default function PageMotion({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -33,11 +35,69 @@ export default function PageMotion({ children }: { children: ReactNode }) {
         {
           motion: "(prefers-reduced-motion: no-preference)",
           desktop: "(min-width: 1024px)",
+          wide: "(min-width: 768px)",
         },
         (ctx) => {
-          const { motion, desktop } = ctx.conditions as { motion: boolean; desktop: boolean };
+          const { motion, desktop, wide } = ctx.conditions as { motion: boolean; desktop: boolean; wide: boolean };
 
-          if (!motion) return;
+          /* ---------- Brand (homepage): large stacked logo → compact row in the header ---------- */
+          const brandE = q("[data-brand-emblem]")[0];
+          const brandW = q("[data-brand-word]")[0];
+          const headerBg = q("[data-header-bg]")[0];
+          let brandToggle: ScrollTrigger | undefined;
+          if (brandE && brandW) {
+            const HEADER_H = 72;
+            // Untransformed geometry: the layer itself is never transformed, and
+            // offset* values ignore transforms, so this is safe to call any time.
+            const geo = () => {
+              const vw = document.documentElement.clientWidth;
+              const small = vw < 768;
+              const layer = brandE.parentElement!.getBoundingClientRect();
+              const e = { x: layer.left + brandE.offsetLeft, y: layer.top + brandE.offsetTop, w: brandE.offsetWidth, h: brandE.offsetHeight };
+              const w = { x: layer.left + brandW.offsetLeft, y: layer.top + brandW.offsetTop, w: brandW.offsetWidth, h: brandW.offsetHeight };
+              const eS = (small ? 34 : 46) / e.h;
+              const wS = (small ? 20 : 30) / w.h;
+              const gap = small ? 8 : 12;
+              const total = e.w * eS + gap + w.w * wS;
+              const left = (vw - total) / 2;
+              return {
+                e: { x: left - e.x, y: (HEADER_H - e.h * eS) / 2 - e.y, s: eS },
+                // nudge the caps down a touch so they sit on the emblem's optical centre
+                w: { x: left + e.w * eS + gap - w.x, y: (HEADER_H - w.h * wS) / 2 - w.y + 2, s: wS },
+              };
+            };
+            const brand = gsap.timeline({ defaults: { ease: "power2.inOut", duration: 1 }, paused: !motion });
+            // The word slides sideways early and rises a beat later, so it clears
+            // the shrinking emblem instead of passing through it.
+            brand
+              .set([brandE, brandW], { transformOrigin: "0 0" }, 0)
+              .to(brandE, { x: () => geo().e.x, y: () => geo().e.y, scale: () => geo().e.s, ease: "sine.out" }, 0)
+              .to(brandW, { x: () => geo().w.x, ease: "sine.out" }, 0)
+              .to(brandW, { y: () => geo().w.y, scale: () => geo().w.s, ease: "none" }, 0);
+            // Bar fills in early, before the tagline row scrolls up under it.
+            if (headerBg) brand.to(headerBg, { opacity: 1, ease: "sine.out", duration: 0.3 }, 0.15);
+
+            if (motion) {
+              ScrollTrigger.create({
+                animation: brand,
+                start: 0,
+                end: () => Math.min(260, window.innerHeight * 0.34),
+                // longer catch-up gives the glide a soft, trailing settle
+                scrub: 1.2,
+                invalidateOnRefresh: true,
+              });
+            } else {
+              // Reduced motion: no glide — snap between the two states.
+              brandToggle = ScrollTrigger.create({
+                start: 12,
+                end: "max",
+                onToggle: (self) => brand.progress(self.isActive ? 1 : 0),
+                onRefresh: (self) => brand.invalidate().progress(self.isActive ? 1 : 0),
+              });
+            }
+          }
+
+          if (!motion) return () => brandToggle?.kill();
           const dist = desktop ? 48 : 28;
 
           /* ---------- Page load ---------- */
@@ -252,6 +312,51 @@ export default function PageMotion({ children }: { children: ReactNode }) {
           };
           gsap.ticker.add(drift);
 
+          /* ---------- Sideways strip: pin, then move the track right to left ---------- */
+          const hs = q("[data-hscroll]")[0];
+          const track = q("[data-hscroll-track]")[0];
+          if (hs && track && wide) {
+            const panels = Array.from(track.children) as HTMLElement[];
+            const count = q("[data-hscroll-count]")[0];
+            const bar = q("[data-hscroll-bar]")[0];
+            // Pinned, the track no longer scrolls natively — GSAP moves it.
+            gsap.set(track, { overflow: "visible", scrollSnapType: "none" });
+            // How far the last panel has to travel to sit flush with the right padding.
+            const distance = () => {
+              const last = panels[panels.length - 1];
+              const pad = parseFloat(getComputedStyle(track).paddingRight) || 0;
+              return Math.max(0, last.offsetLeft + last.offsetWidth - (track.clientWidth - pad));
+            };
+            const strip = gsap.to(track, {
+              x: () => -distance(),
+              ease: "none",
+              scrollTrigger: {
+                trigger: hs,
+                start: "top top",
+                end: () => `+=${distance()}`,
+                pin: true,
+                scrub: 1,
+                invalidateOnRefresh: true,
+                onUpdate: (self) => {
+                  const n = panels.length;
+                  const i = Math.min(n, Math.round(self.progress * (n - 1)) + 1);
+                  if (count) count.textContent = `Step ${i} of ${n}`;
+                  if (bar) gsap.set(bar, { scaleX: i / n });
+                },
+              },
+            });
+            // Each later panel's image settles from a slight zoom as it slides in.
+            panels.slice(1).forEach((panel) => {
+              const img = panel.querySelector("img");
+              if (!img) return;
+              gsap.from(img, {
+                scale: 1.12,
+                ease: "none",
+                scrollTrigger: { trigger: panel, containerAnimation: strip, start: "left right", end: "left 40%", scrub: true },
+              });
+            });
+          }
+
           /* ---------- The Weave: dark panel opens out as it arrives ---------- */
           const weave = q("[data-weave]")[0];
           if (weave) {
@@ -264,17 +369,6 @@ export default function PageMotion({ children }: { children: ReactNode }) {
                 scrollTrigger: { trigger: weave, start: "top bottom", end: "top 15%", scrub: true },
               },
             );
-          }
-
-          /* ---------- Footer: logo rises out of the zari border ---------- */
-          const footerLogo = q("[data-footer-logo] > *")[0];
-          if (footerLogo) {
-            gsap.from(footerLogo, {
-              yPercent: 45,
-              autoAlpha: 0.2,
-              ease: "none",
-              scrollTrigger: { trigger: q("[data-footer]")[0], start: "top 70%", end: "bottom bottom", scrub: true },
-            });
           }
 
           // Late layout shifts (fonts, images) — keep trigger positions honest

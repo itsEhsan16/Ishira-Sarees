@@ -20,7 +20,7 @@ export const nav = {
 export const hero = {
   label: "New arrivals",
   title: ["Handwoven", "silk sarees."],
-  body: "Pure silk and real zari, made by hand in Kanchipuram. Delivered across the UAE.",
+  body: "Pure silk and real zari, made by hand in Kanchipuram.",
   cta: { label: "Shop sarees", href: "/shop" },
   image: "/images/hero.jpg",
 };
@@ -145,8 +145,6 @@ export const newsletter = {
 };
 
 export const footer = {
-  label: "Ishira",
-  line: "Handwoven Kanjivaram sarees, delivered across the UAE.",
   columns: [
     {
       title: "Shop",

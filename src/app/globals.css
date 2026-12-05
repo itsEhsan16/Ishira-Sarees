@@ -206,6 +206,15 @@ html.lenis body {
   }
 }
 
+/* Large homepage brand: scrolls with the page without JS; fixed (and glided
+   into the header) once JS is running. */
+.brand-layer {
+  position: absolute;
+}
+html.js-motion .brand-layer {
+  position: fixed;
+}
+
 /* Pre-animation states — only applied once JS has booted, so the page is
    fully readable without JS and nothing flashes before GSAP runs. */
 html.js-motion [data-reveal],

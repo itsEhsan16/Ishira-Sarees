@@ -93,14 +93,14 @@ export function Emblem({ className = "", priority, sizes }: { className?: string
   );
 }
 
-/** Stacked emblem + ISHIRA wordmark (used in the footer). */
+/** Stacked emblem + ISHIRA wordmark (used at the top of the footer). */
 export function LogoLockup({ className = "" }: { className?: string }) {
   return (
-    <div className={`flex flex-col items-center gap-2 ${className}`}>
-      <div className="w-[min(215px,50vw)]">
-        <Emblem sizes="(min-width: 768px) 215px, 50vw" />
+    <div className={`flex flex-col items-center gap-1.5 ${className}`}>
+      <div className="w-[clamp(120px,11vw,160px)]">
+        <Emblem sizes="160px" />
       </div>
-      <p className="t-brand whitespace-nowrap text-[clamp(32px,3.8vw,55px)]" aria-label="Ishira">
+      <p className="t-brand whitespace-nowrap text-[clamp(26px,2.6vw,38px)]" aria-label="Ishira">
         ISHIRA
       </p>
     </div>

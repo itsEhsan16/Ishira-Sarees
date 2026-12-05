@@ -9,11 +9,13 @@ import { useLenis } from "@/components/motion/SmoothScroll";
 import { useBag } from "@/components/bag/BagProvider";
 
 /**
- * Section / Nav — a fixed header bar: links left, compact logo (emblem +
- * ISHIRA) centred, actions right. Looks the same at the top of the page and
- * while scrolling. `tagline` shows the small tagline row under the bar.
+ * Section / Nav — a fixed header bar: links left, logo centred, actions right.
+ * `tagline` shows the small tagline row under the bar.
+ * `glide` (homepage): the logo starts large and stacked under a clear bar, and
+ * PageMotion glides it into the compact centred logo as you scroll
+ * ([data-brand-*]). Other pages show the compact logo straight away.
  */
-export default function Nav({ tagline = true }: { tagline?: boolean }) {
+export default function Nav({ tagline = true, glide = false }: { tagline?: boolean; glide?: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const lenis = useLenis();
@@ -30,7 +32,8 @@ export default function Nav({ tagline = true }: { tagline?: boolean }) {
   return (
     <>
       {/* Fixed bar */}
-      <header className="fixed inset-x-0 top-0 z-40 h-[72px] border-b border-ink/10 bg-bg" data-hero-nav>
+      <header className={`fixed inset-x-0 top-0 z-40 h-[72px] ${glide ? "" : "border-b border-ink/10 bg-bg"}`} data-hero-nav>
+        {glide && <div aria-hidden data-header-bg className="absolute inset-0 border-b border-ink/10 bg-bg opacity-0" />}
         <nav className="container-x t-nav relative flex h-full items-center justify-between text-ink" aria-label="Primary">
           <ul className="hidden gap-7 md:flex" data-hero-links>
             {nav.links.map((l) => (
@@ -66,6 +69,7 @@ export default function Nav({ tagline = true }: { tagline?: boolean }) {
           </ul>
 
           {/* Compact logo, centred in the bar (emblem 46px tall, 34px on phones) */}
+          {!glide && (
           <Link
             href="/"
             aria-label="Ishira — home"
@@ -78,12 +82,36 @@ export default function Nav({ tagline = true }: { tagline?: boolean }) {
               ISHIRA
             </span>
           </Link>
+          )}
         </nav>
       </header>
 
+      {/* Large brand (homepage) — fixed once JS runs, scrolls away without it */}
+      {glide && (
+        <div className="brand-layer pointer-events-none inset-x-0 top-[43px] z-50 flex flex-col items-center gap-[7px]" data-hero-nav>
+          <Link
+            href="/"
+            aria-label="Ishira — home"
+            className="pointer-events-auto block w-[min(231px,44vw)] origin-top-left will-change-transform"
+            data-brand-emblem
+          >
+            <div data-brand-in>
+              <Emblem priority sizes="(min-width: 768px) 231px, 44vw" />
+            </div>
+          </Link>
+          <Link href="/" tabIndex={-1} aria-hidden className="pointer-events-auto block origin-top-left will-change-transform" data-brand-word>
+            <p className="t-brand whitespace-nowrap text-[clamp(31px,4.08vw,58.8px)]" data-brand-in>
+              ISHIRA
+            </p>
+          </Link>
+        </div>
+      )}
+
       {/* Space under the fixed bar, then the tagline */}
       {!tagline && <div aria-hidden className="h-[72px]" />}
-      <div className={`container-x pb-2 pt-[calc(72px+20px)] ${tagline ? "" : "hidden"}`}>
+      <div className={`container-x pb-2 ${glide ? "" : "pt-[calc(72px+20px)]"} ${tagline ? "" : "hidden"}`}>
+        {/* room for the large brand */}
+        {glide && <div aria-hidden className="h-[calc(43px+min(231px,44vw)*920/1565+7px+clamp(31px,4.08vw,58.8px)+4px)]" />}
         <div className="t-label flex w-full flex-col items-center gap-2 text-center text-primary md:flex-row md:justify-between md:text-left">
           <p data-hero-tag="left">{nav.taglineLeft}</p>
           <p data-hero-tag="right">{nav.taglineRight}</p>
