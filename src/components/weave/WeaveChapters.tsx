@@ -13,7 +13,7 @@ export default function WeaveChapters() {
     <>
       <section
         data-hscroll
-        className="pt-section md:flex md:h-svh md:flex-col md:justify-center md:pt-[72px]"
+        className="pt-section md:flex md:h-svh md:overflow-x-clip md:flex-col md:justify-center md:pt-[72px]"
         aria-labelledby="steps-title"
       >
         <div className="container-x flex items-end justify-between gap-6 pb-8 md:pb-[clamp(20px,3svh,36px)]">

@@ -12,6 +12,10 @@ import ProductCard from "@/components/ui/ProductCard";
 import { ArrowLink } from "@/components/ui/primitives";
 import { collectionFeatures, collectionProducts, getCollection } from "@/content/collections";
 
+// Every slug is prerendered below. Render the whole page at once (no streamed
+// part) so the scroll reveals in PageMotion find all their elements.
+export const instant = false;
+
 export function generateStaticParams() {
   return collectionFeatures.map((f) => ({ slug: f.anchor }));
 }

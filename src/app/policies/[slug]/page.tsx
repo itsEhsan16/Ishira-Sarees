@@ -10,6 +10,10 @@ import { ArrowLink } from "@/components/ui/primitives";
 import { getPolicy, policies } from "@/content/policies";
 import { formatStoryDate } from "@/content/journal";
 
+// Every slug is prerendered below. Render the whole page at once (no streamed
+// part) so the scroll reveals in PageMotion find all their elements.
+export const instant = false;
+
 export function generateStaticParams() {
   return policies.map((p) => ({ slug: p.slug }));
 }

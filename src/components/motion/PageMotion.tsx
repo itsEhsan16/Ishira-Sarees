@@ -313,12 +313,12 @@ export default function PageMotion({ children }: { children: ReactNode }) {
           gsap.ticker.add(drift);
 
           /* ---------- Sideways strip: pin, then move the track right to left ---------- */
-          const hs = q("[data-hscroll]")[0];
-          const track = q("[data-hscroll-track]")[0];
-          if (hs && track && wide) {
+          q("[data-hscroll]").forEach((hs) => {
+            const track = hs.querySelector<HTMLElement>("[data-hscroll-track]");
+            if (!track || !wide) return;
             const panels = Array.from(track.children) as HTMLElement[];
-            const count = q("[data-hscroll-count]")[0];
-            const bar = q("[data-hscroll-bar]")[0];
+            const count = hs.querySelector("[data-hscroll-count]");
+            const bar = hs.querySelector("[data-hscroll-bar]");
             // Pinned, the track no longer scrolls natively — GSAP moves it.
             gsap.set(track, { overflow: "visible", scrollSnapType: "none" });
             // How far the last panel has to travel to sit flush with the right padding.
@@ -355,7 +355,7 @@ export default function PageMotion({ children }: { children: ReactNode }) {
                 scrollTrigger: { trigger: panel, containerAnimation: strip, start: "left right", end: "left 40%", scrub: true },
               });
             });
-          }
+          });
 
           /* ---------- The Weave: dark panel opens out as it arrives ---------- */
           const weave = q("[data-weave]")[0];
