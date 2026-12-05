@@ -87,8 +87,15 @@ export const collectionFeatures = features.map((f) => ({
   ...f,
   count: catalogue.filter((p) => p.categories.includes(f.id)).length,
   href: `/shop?category=${f.id}`,
+  page: `/collections/${f.anchor}`,
   products: f.featured.map((s) => bySlug.get(s)!).filter(Boolean),
 }));
+
+export const getCollection = (slug: string) => collectionFeatures.find((f) => f.anchor === slug);
+
+/** Every saree in a collection, best first. */
+export const collectionProducts = (id: CategoryId) =>
+  catalogue.filter((p) => p.categories.includes(id)).sort((a, b) => a.rank - b.rank);
 
 // Each butti links to the Shop filtered by the closest motif filter.
 export const buttis = {

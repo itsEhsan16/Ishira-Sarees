@@ -11,7 +11,7 @@ export const nav = {
   actions: [
     { label: "Search", href: "/search" },
     { label: "Wishlist", href: "/account/wishlist" },
-    { label: "Bag (0)", href: "/cart" },
+    { label: "Bag", href: "/bag" },
   ],
   taglineLeft: "Kanjivaram silk sarees",
   taglineRight: "Made in Kanchipuram · Delivered in the UAE",
@@ -186,5 +186,9 @@ export const footer = {
       ],
     },
   ],
-  bottom: ["© 2026 Ishira. All rights reserved.", "Prices in AED · VAT included", "Privacy · Terms"],
+  bottom: ["© 2026 Ishira. All rights reserved.", "Prices in AED · VAT included"],
+  legal: [
+    { label: "Privacy", href: "/policies/privacy" },
+    { label: "Terms", href: "/policies/terms" },
+  ],
 };

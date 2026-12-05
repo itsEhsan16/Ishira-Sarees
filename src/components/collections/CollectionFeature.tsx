@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { collectionFeatures } from "@/content/collections";
 import { formatAED } from "@/lib/format";
-import { PillButton } from "@/components/ui/primitives";
+import { ArrowLink, PillButton } from "@/components/ui/primitives";
 
 type Feature = (typeof collectionFeatures)[number];
 
@@ -31,7 +31,9 @@ export default function CollectionFeature({ feature: f, flip = false }: { featur
             Collection
           </p>
           <h2 id={`${f.anchor}-title`} className="font-display text-[clamp(44px,4.3vw,62px)] leading-none tracking-[0.01em] text-ink">
-            {f.title}
+            <Link href={f.page} className="transition-colors hover:text-primary">
+              {f.title}
+            </Link>
           </h2>
           <p className="font-serif text-[clamp(22px,1.95vw,28px)] italic leading-[1.15] text-primary">{f.tagline}</p>
           <p className="t-body-l text-muted">{f.body}</p>
@@ -65,9 +67,12 @@ export default function CollectionFeature({ feature: f, flip = false }: { featur
             ))}
           </ul>
 
-          <PillButton href={f.href}>
-            {f.shopLabel} · {f.count}
-          </PillButton>
+          <div className="flex flex-wrap items-center gap-6">
+            <PillButton href={f.page}>
+              {f.shopLabel} · {f.count}
+            </PillButton>
+            <ArrowLink href={f.href}>Filter in Shop</ArrowLink>
+          </div>
         </div>
       </div>
     </section>

@@ -41,6 +41,16 @@ export default function Footer() {
           {footer.bottom.map((t) => (
             <p key={t}>{t}</p>
           ))}
+          <p className="flex gap-1.5">
+            {footer.legal.map((l, i) => (
+              <span key={l.href} className="flex gap-1.5">
+                {i > 0 && <span aria-hidden>·</span>}
+                <Link href={l.href} className="link-u">
+                  {l.label}
+                </Link>
+              </span>
+            ))}
+          </p>
         </div>
       </div>
     </footer>

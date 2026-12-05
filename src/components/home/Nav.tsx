@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { nav } from "@/content/home";
 import { Emblem } from "@/components/ui/primitives";
 import { useLenis } from "@/components/motion/SmoothScroll";
+import { useBag } from "@/components/bag/BagProvider";
 
 /**
  * Section / Nav — a fixed header bar: links left, compact logo (emblem +
@@ -16,6 +17,9 @@ export default function Nav({ tagline = true }: { tagline?: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const lenis = useLenis();
+  const { count } = useBag();
+  // "Bag" shows a live count, e.g. "Bag (2)".
+  const label = (l: { label: string; href: string }) => (l.href === "/bag" ? `${l.label} (${count})` : l.label);
 
   useEffect(() => {
     if (open) lenis?.stop();
@@ -54,8 +58,8 @@ export default function Nav({ tagline = true }: { tagline?: boolean }) {
           <ul className="flex gap-7" data-hero-links>
             {nav.actions.map((l, i) => (
               <li key={l.label} className={i < 2 ? "hidden md:block" : ""}>
-                <Link href={l.href} className="link-u">
-                  {l.label}
+                <Link href={l.href} className="link-u" aria-current={pathname === l.href ? "page" : undefined}>
+                  {label(l)}
                 </Link>
               </li>
             ))}
@@ -102,9 +106,9 @@ export default function Nav({ tagline = true }: { tagline?: boolean }) {
         </div>
         <ul className="mt-16 flex flex-col gap-5">
           {[...nav.links, ...nav.actions].map((l) => (
-            <li key={l.label}>
+            <li key={l.href}>
               <Link href={l.href} onClick={() => setOpen(false)} className="t-display-xl block text-[44px]">
-                {l.label}
+                {label(l)}
               </Link>
             </li>
           ))}
