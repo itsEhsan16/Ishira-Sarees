@@ -17,7 +17,7 @@ import Footer from "@/components/home/Footer";
 export default function Home() {
   return (
     <PageMotion>
-      <Nav />
+      <Nav glide />
       <main>
         <Hero />
         <div className="pt-section">

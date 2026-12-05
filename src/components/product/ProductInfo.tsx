@@ -6,16 +6,18 @@ import { useId, useState } from "react";
 import { BLOUSE_TAILORING_AED, perks, WHATSAPP, type ProductDetail } from "@/content/product";
 import { formatAED } from "@/lib/format";
 import { MaskIcon } from "@/components/ui/primitives";
+import { useBag } from "@/components/bag/BagProvider";
 
 /**
  * Figma 105:1955 — Info column: name, price, colour, blouse option, stock,
  * add to bag + wishlist, perks and accordions.
- * The bag is not wired yet (Phase 4) — adding shows a confirmation only.
+ * Add to bag opens the bag drawer (Figma 140:2190).
  */
 export default function ProductInfo({ product: p }: { product: ProductDetail }) {
   const [tailored, setTailored] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [added, setAdded] = useState(false);
+  const bag = useBag();
+  const inBag = bag.has(p.slug);
+  const saved = bag.wishlist.includes(p.slug);
   const [open, setOpen] = useState(0); // Description open by default
   // unique per page instance — Next keeps recently visited pages alive (hidden)
   const uid = useId();
@@ -72,16 +74,16 @@ export default function ProductInfo({ product: p }: { product: ProductDetail }) 
       <div className="flex w-full gap-3">
         <button
           type="button"
-          onClick={() => setAdded(true)}
+          onClick={() => bag.add(p.slug, tailored)}
           className="t-ui flex-1 rounded-full bg-primary py-5 text-bg transition-colors duration-300 hover:bg-dark"
         >
-          {added ? "Added to bag" : `Add to bag  ·  ${formatAED(total)}`}
+          {inBag ? `Update bag  ·  ${formatAED(total)}` : `Add to bag  ·  ${formatAED(total)}`}
         </button>
         <button
           type="button"
           aria-pressed={saved}
           aria-label={saved ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
-          onClick={() => setSaved((s) => !s)}
+          onClick={() => bag.toggleWishlist(p.slug)}
           className={`grid w-[62px] place-items-center rounded-full border transition-colors duration-300 ${
             saved ? "border-primary bg-primary text-bg" : "border-ink/30 text-ink hover:border-ink/60"
           }`}
@@ -89,8 +91,8 @@ export default function ProductInfo({ product: p }: { product: ProductDetail }) 
           <MaskIcon src="/images/product/heart.svg" size={20} />
         </button>
       </div>
-      <p role="status" className={`-mt-3 text-[13px] text-primary ${added ? "" : "sr-only"}`}>
-        {added ? `${p.name} is in your bag.` : ""}
+      <p role="status" className={`-mt-3 text-[13px] text-primary ${inBag ? "" : "sr-only"}`}>
+        {inBag ? `${p.name} is in your bag.` : ""}
       </p>
 
       <p className="t-ui flex gap-6 text-ink">

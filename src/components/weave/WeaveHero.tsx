@@ -6,7 +6,7 @@ import { MaskIcon } from "@/components/ui/primitives";
 export default function WeaveHero() {
   return (
     <section
-      className="relative flex min-h-[520px] items-center justify-center overflow-hidden px-6 py-20 md:h-[clamp(560px,52vw,760px)]"
+      className="relative flex min-h-[520px] items-center justify-center overflow-hidden px-6 py-20 md:h-[clamp(480px,min(52vw,calc(100svh-72px)),760px)]"
       aria-labelledby="weave-page-title"
     >
       <Image src={weaveHero.image} alt="" fill priority sizes="100vw" className="object-cover" />

@@ -12,7 +12,7 @@ export default function Hero() {
           sizes="(min-width: 1440px) 1360px, 100vw"
           priority
           amount={10}
-          className="h-[min(680px,82svh)] min-h-[560px] md:h-[clamp(500px,44vw,640px)]"
+          className="h-[min(680px,82svh)] min-h-[560px] md:min-h-0 md:h-[clamp(440px,min(44vw,calc(100svh-300px)),640px)]"
           imgClassName="object-[70%_50%] md:object-center"
         >
           {/* readability wash on small screens only — the desktop image has a clear left field */}

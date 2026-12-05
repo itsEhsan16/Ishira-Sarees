@@ -1,55 +1,88 @@
-import { Fragment, type CSSProperties } from "react";
 import Image from "next/image";
-import { QUOTE_AFTER, weaveChapters, weaveQuote, type WeaveChapter } from "@/content/weave";
+import { weaveChapters, weaveQuote, type WeaveChapter } from "@/content/weave";
 
-/** Figma 107:2005 — Section / Chapters: seven alternating chapters with a pull quote after IV. */
+/**
+ * The seven steps as a sideways strip (desktop): the section pins and the
+ * chapters move right to left as you scroll — see [data-hscroll] in PageMotion.
+ * Without the pin (no JS, reduced motion) it is a native sideways scroll with
+ * snap; on phones the steps stack. The pull quote follows the strip.
+ */
 export default function WeaveChapters() {
+  const total = weaveChapters.length;
   return (
-    <div className="container-x flex flex-col gap-section pt-section">
-      {weaveChapters.map((c, i) => (
-        <Fragment key={c.title}>
-          <Chapter chapter={c} />
-          {i + 1 === QUOTE_AFTER && <PullQuote />}
-        </Fragment>
-      ))}
-    </div>
+    <>
+      <section
+        data-hscroll
+        className="pt-section md:flex md:h-svh md:overflow-x-clip md:flex-col md:justify-center md:pt-[72px]"
+        aria-labelledby="steps-title"
+      >
+        <div className="container-x flex items-end justify-between gap-6 pb-8 md:pb-[clamp(20px,3svh,36px)]">
+          <h2 id="steps-title" className="t-label text-gold">
+            {total} steps, from silk to saree
+          </h2>
+          <div className="hidden items-center gap-4 md:flex" aria-hidden>
+            <span className="t-label text-muted" data-hscroll-count>
+              Step 1 of {total}
+            </span>
+            <span className="relative h-px w-[clamp(100px,12vw,180px)] bg-ink/15">
+              <span
+                className="absolute inset-0 origin-left bg-gold"
+                style={{ transform: `scaleX(${1 / total})` }}
+                data-hscroll-bar
+              />
+            </span>
+          </div>
+        </div>
+
+        <ol
+          data-hscroll-track
+          className="container-x relative flex flex-col gap-14 md:snap-x md:snap-mandatory md:flex-row md:gap-[clamp(32px,4vw,64px)] md:overflow-x-auto md:[scrollbar-width:none]"
+        >
+          {weaveChapters.map((c) => (
+            <Chapter key={c.title} chapter={c} total={total} />
+          ))}
+        </ol>
+      </section>
+
+      <div className="container-x pt-section">
+        <PullQuote />
+      </div>
+    </>
   );
 }
 
-function Chapter({ chapter: c }: { chapter: WeaveChapter }) {
-  // Column widths follow the Figma image sizes (560–760px) against a 440px text column.
-  const cols = c.imageRight ? `minmax(0,440fr) minmax(0,${c.image.w}fr)` : `minmax(0,${c.image.w}fr) minmax(0,440fr)`;
+function Chapter({ chapter: c, total }: { chapter: WeaveChapter; total: number }) {
   return (
-    <section
-      className="grid gap-8 md:grid-cols-(--cols) md:items-center md:gap-[clamp(40px,7.6vw,110px)]"
-      style={{ "--cols": cols } as CSSProperties}
+    <li
+      className="grid shrink-0 gap-6 md:w-[min(1100px,82vw)] md:snap-start md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-center md:gap-[clamp(32px,4vw,64px)]"
       aria-labelledby={`ch-${c.numeral}`}
     >
       <div
-        data-clip
-        className={`relative overflow-hidden rounded-[14px] ${c.imageRight ? "md:order-2" : ""}`}
+        className="relative overflow-hidden rounded-[14px] md:aspect-auto! md:h-[min(60svh,560px)]"
         style={{ aspectRatio: `${c.image.w} / ${c.image.h}` }}
       >
-        <Image src={c.image.src} alt={c.image.alt} fill sizes="(min-width: 768px) 55vw, 100vw" className="object-cover" />
+        <Image src={c.image.src} alt={c.image.alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
       </div>
 
-      <div className="flex max-w-[440px] flex-col items-start gap-[22px]" data-stagger>
-        <div className="relative h-[clamp(72px,7vw,96px)]" style={{ aspectRatio: `${c.icon.w} / ${c.icon.h}` }}>
-          <Image src={c.icon.src} alt="" fill sizes="110px" className="object-contain" />
+      <div className="flex max-w-[400px] flex-col items-start gap-4">
+        <div className="relative h-[clamp(44px,4vw,56px)]" style={{ aspectRatio: `${c.icon.w} / ${c.icon.h}` }}>
+          <Image src={c.icon.src} alt="" fill sizes="70px" className="object-contain" />
         </div>
-        <p className="t-label text-gold">{c.numeral}</p>
-        <h2 id={`ch-${c.numeral}`} className="t-heading-l text-ink">
+        <p className="t-label text-gold">
+          {c.numeral} <span className="text-muted">/ {total}</span>
+        </p>
+        <h3 id={`ch-${c.numeral}`} className="font-serif text-[clamp(26px,2.2vw,34px)] leading-[1.1] tracking-[-0.01em] text-ink">
           {c.title}
-        </h2>
-        <div className="h-px w-16 bg-gold" />
-        <p className="t-body-l text-muted">{c.body}</p>
+        </h3>
+        <div className="h-px w-12 bg-gold" />
+        <p className="t-body-m text-muted">{c.body}</p>
         {c.inset && (
-          <div className="relative aspect-square w-[clamp(180px,18vw,260px)] overflow-hidden rounded-xl">
-            <Image src={c.inset} alt="" fill sizes="260px" className="object-cover" />
+          <div className="relative aspect-square w-[clamp(110px,10vw,150px)] overflow-hidden rounded-xl">
+            <Image src={c.inset} alt="" fill sizes="150px" className="object-cover" />
           </div>
         )}
       </div>
-    </section>
+    </li>
   );
 }
 

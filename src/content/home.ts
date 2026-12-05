@@ -11,7 +11,7 @@ export const nav = {
   actions: [
     { label: "Search", href: "/search" },
     { label: "Wishlist", href: "/account/wishlist" },
-    { label: "Bag (0)", href: "/cart" },
+    { label: "Bag", href: "/bag" },
   ],
   taglineLeft: "Kanjivaram silk sarees",
   taglineRight: "Made in Kanchipuram · Delivered in the UAE",
@@ -20,7 +20,7 @@ export const nav = {
 export const hero = {
   label: "New arrivals",
   title: ["Handwoven", "silk sarees."],
-  body: "Pure silk and real zari, made by hand in Kanchipuram. Delivered across the UAE.",
+  body: "Pure silk and real zari, made by hand in Kanchipuram.",
   cta: { label: "Shop sarees", href: "/shop" },
   image: "/images/hero.jpg",
 };
@@ -145,8 +145,6 @@ export const newsletter = {
 };
 
 export const footer = {
-  label: "Ishira",
-  line: "Handwoven Kanjivaram sarees, delivered across the UAE.",
   columns: [
     {
       title: "Shop",
@@ -186,5 +184,9 @@ export const footer = {
       ],
     },
   ],
-  bottom: ["© 2026 Ishira. All rights reserved.", "Prices in AED · VAT included", "Privacy · Terms"],
+  bottom: ["© 2026 Ishira. All rights reserved.", "Prices in AED · VAT included"],
+  legal: [
+    { label: "Privacy", href: "/policies/privacy" },
+    { label: "Terms", href: "/policies/terms" },
+  ],
 };
