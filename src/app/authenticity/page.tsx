@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import PageMotion from "@/components/motion/PageMotion";
 import Nav from "@/components/home/Nav";
 import Footer from "@/components/home/Footer";

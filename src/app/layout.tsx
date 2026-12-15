@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Cinzel, Cormorant_Garamond, Italiana, Jost } from "next/font/google";
 import SmoothScroll from "@/components/motion/SmoothScroll";
 import BagProvider from "@/components/bag/BagProvider";
+import StoreData from "@/components/store/StoreData";
+import ImageLoadBar from "@/components/ui/ImageLoadBar";
 import "./globals.css";
 
 // Variable fonts: any weight in between is available (e.g. Jost 350 for body).
@@ -55,8 +57,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       <body>
+        <ImageLoadBar />
         <SmoothScroll>
-          <BagProvider>{children}</BagProvider>
+          <StoreData>
+            <BagProvider>{children}</BagProvider>
+          </StoreData>
         </SmoothScroll>
       </body>
     </html>

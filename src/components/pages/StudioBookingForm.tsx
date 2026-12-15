@@ -1,19 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { studio } from "@/content/pages";
+import { requestVisit } from "@/app/actions/forms";
+import type { FormState } from "@/app/actions/account";
+import FormError from "@/components/account/FormError";
 import { Field, FormBlock, Pair, primaryBtn, RadioCard, SelectField, SentNotice } from "@/components/ui/form";
 
 // Set on focus, not during render, so the page can still be prerendered.
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const GUESTS = ["Just me", "2 people", "3 people", "4 people"];
 
-/** Booking request. TODO(client): Phase 4 sends this to the studio calendar / email. */
+/** Visit request: saved for the team (Admin → Bookings) and emailed to the store. */
 export default function StudioBookingForm() {
-  const [sent, setSent] = useState(false);
+  const [state, action, pending] = useActionState<FormState, FormData>(requestVisit, null);
   const [slot, setSlot] = useState(studio.slots[0]);
 
-  if (sent) {
+  if (state?.ok) {
     return (
       <SentNotice
         title="Request sent"
@@ -23,13 +26,9 @@ export default function StudioBookingForm() {
   }
 
   return (
-    <form
-      className="flex flex-col gap-10"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSent(true);
-      }}
-    >
+    <form action={action} className="flex flex-col gap-10">
+      <FormError state={state} />
+      <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <FormBlock title="Your details">
         <Pair>
           <Field label="Name" name="name" autoComplete="name" required />
@@ -55,8 +54,8 @@ export default function StudioBookingForm() {
       </FormBlock>
 
       <div className="flex flex-col gap-3">
-        <button type="submit" className={`${primaryBtn} self-start`}>
-          Request a visit
+        <button type="submit" disabled={pending} className={`${primaryBtn} self-start disabled:opacity-60`}>
+          {pending ? "Sending…" : "Request a visit"}
         </button>
         <p className="text-[12px] leading-[1.4] tracking-[0.01em] text-muted">Visits are free and last about an hour.</p>
       </div>

@@ -1,18 +1,19 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
-import { catalogue } from "@/content/shop";
+import { useStore } from "@/components/store/StoreProvider";
 import ProductCard from "@/components/ui/ProductCard";
 import { outlineBtnSm, primaryBtnSm } from "@/components/ui/form";
 import { useBag } from "@/components/bag/BagProvider";
 
-/** Saved sarees (kept in this browser until accounts arrive in Phase 3). */
+/** Saved sarees: kept in this browser, and on the account when signed in. */
 export default function WishlistView() {
   const { ready, wishlist, toggleWishlist, add, has } = useBag();
+  const { find } = useStore();
   if (!ready) return <div className="min-h-[50vh]" aria-busy="true" />;
 
-  const saved = wishlist.map((s) => catalogue.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
+  const saved = wishlist.map((s) => find(s)).filter((p): p is NonNullable<typeof p> => !!p);
 
   if (!saved.length) {
     return (
@@ -43,7 +44,9 @@ export default function WishlistView() {
             <li key={p.slug} className="flex flex-col gap-4">
               <ProductCard product={p} />
               <div className="flex items-center gap-5">
-                {inBag ? (
+                {p.stock < 1 ? (
+                  <span className={`${outlineBtnSm} flex-1 cursor-default opacity-60`}>Sold out</span>
+                ) : inBag ? (
                   <Link href="/bag" className={`${outlineBtnSm} flex-1`}>
                     In your bag
                   </Link>

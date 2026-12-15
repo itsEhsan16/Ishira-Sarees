@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { journalNewsletter as n } from "@/content/journal";
 import NewsletterForm from "@/components/ui/NewsletterForm";
 

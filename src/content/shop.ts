@@ -1,10 +1,13 @@
 // Shop page data — Figma 101:1777 "Ishira — Shop".
 // The catalogue is the 8 real sarees (client photos, shared with the homepage)
 // followed by the 12 sample sarees from the Figma Shop page.
+// The live catalogue now comes from the store (src/lib/data). The saree list
+// below is only the seed: it fills a new store on first run and supabase/seed.sql.
 // TODO(client): facet values, detail lines and AED prices are placeholders
-// until the client sends the real catalogue (Phase 3 moves this to Supabase).
+// until the client sends the real catalogue.
 
 import { bestsellers, type Product } from "@/content/home";
+import type { CatalogueItem } from "@/lib/data/types";
 
 export const shopIntro = {
   breadcrumb: [
@@ -24,7 +27,8 @@ export const categories = [
   { id: "gifts", label: "Gifts" },
 ] as const;
 
-export type CategoryId = Exclude<(typeof categories)[number]["id"], "all">;
+/** Category ids are managed in the admin, so any string. */
+export type CategoryId = string;
 
 /** Filterable attributes (the dropdowns in the filter bar). */
 export const facets = {
@@ -43,7 +47,11 @@ export const priceBand = (aed: number) =>
   : aed < 6000 ? facets.price.options[2]
   : facets.price.options[3];
 
-export type ShopProduct = Product & {
+/** A saree as cards, filters and the bag see it (live data from the store). */
+export type ShopProduct = CatalogueItem;
+
+/** A saree in the seed list below. */
+export type SeedProduct = Product & {
   categories: CategoryId[];
   colour: string;
   motif: string;
@@ -53,7 +61,7 @@ export type ShopProduct = Product & {
   rank: number;
 };
 
-type Attrs = Pick<ShopProduct, "categories" | "colour" | "motif" | "occasion" | "weave">;
+type Attrs = Pick<SeedProduct, "categories" | "colour" | "motif" | "occasion" | "weave">;
 
 // Facets for the 8 real sarees, read from the photos.
 const realAttrs: Record<string, Attrs> = {
@@ -67,12 +75,12 @@ const realAttrs: Record<string, Attrs> = {
   chandhana: { categories: ["bridal"], colour: "Neutral", motif: "Checks", occasion: ["Wedding", "Festive"], weave: "Kattam" },
 };
 
-const real: ShopProduct[] = bestsellers.map((p, i) => ({ ...p, ...realAttrs[p.slug], rank: i }));
+const real: SeedProduct[] = bestsellers.map((p, i) => ({ ...p, ...realAttrs[p.slug], rank: i }));
 
 const img = (file: string) => `/images/${file}`;
 
 // The 12 sample sarees from the Figma Shop page.
-const samples: ShopProduct[] = [
+const samples: SeedProduct[] = [
   { slug: "mayil-kattam", name: "Mayil Kattam", detail: "Arakku red · Peacock border", priceAed: 4850, tag: "Bestseller", image: img("product-1.jpg"), categories: ["bridal"], colour: "Red", motif: "Peacock", occasion: ["Wedding"], weave: "Zari border" },
   { slug: "annam-korvai", name: "Annam Korvai", detail: "Parrot green · Rani pink korvai", priceAed: 5600, tag: "Handloom", image: img("product-2.jpg"), categories: ["heritage"], colour: "Green", motif: "Swan", occasion: ["Festive", "Wedding"], weave: "Korvai" },
   { slug: "manga-butta", name: "Manga Butta", detail: "Turmeric · Maroon border", priceAed: 3950, image: img("product-3.jpg"), categories: ["soft-silk", "gifts"], colour: "Yellow", motif: "Paisley", occasion: ["Festive", "Gifting"], weave: "Butta" },
@@ -85,9 +93,9 @@ const samples: ShopProduct[] = [
   { slug: "neelam-kasu", name: "Neelam Kasu", detail: "Teal · Coin buttas, elephant border", priceAed: 4750, tag: "New Weave", image: img("shop/neelam-kasu.jpg"), categories: ["new"], colour: "Blue", motif: "Elephant", occasion: ["Festive", "Evening"], weave: "Butta" },
   { slug: "rani-kili", name: "Rani Kili", detail: "Rani pink · Green parrot korvai", priceAed: 5350, image: img("shop/rani-kili.jpg"), categories: ["heritage"], colour: "Pink", motif: "Parrot", occasion: ["Wedding", "Festive"], weave: "Korvai" },
   { slug: "manal-kattam", name: "Manal Kattam", detail: "Sand · Copper diamond border", priceAed: 3450, tag: "Soft Silk", image: img("shop/manal-kattam.jpg"), categories: ["soft-silk", "gifts"], colour: "Neutral", motif: "Checks", occasion: ["Gifting", "Evening"], weave: "Kattam" },
-].map((p, i) => ({ ...p, rank: real.length + i }) as ShopProduct);
+].map((p, i) => ({ ...p, rank: real.length + i }) as SeedProduct);
 
-export const catalogue: ShopProduct[] = [...real, ...samples];
+export const seedCatalogue: SeedProduct[] = [...real, ...samples];
 
 export const sortOptions = [
   { id: "featured", label: "Featured" },

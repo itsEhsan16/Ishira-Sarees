@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { quote } from "@/content/home";
 
 /** Figma 77:1685 — Section / Quote */

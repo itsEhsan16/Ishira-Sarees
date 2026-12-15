@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useMemo, useState } from "react";
-import { catalogue, categories } from "@/content/shop";
+import { useStore } from "@/components/store/StoreProvider";
+import type { CatalogueItem, Category } from "@/lib/data/types";
 import { allStories, categoryLabel } from "@/content/journal";
 import { search } from "@/content/pages";
 import ProductCard from "@/components/ui/ProductCard";
@@ -11,23 +12,24 @@ import { MaskIcon } from "@/components/ui/primitives";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s]/g, " ");
 
-const sareeText = new Map(
-  catalogue.map((p) => [
-    p.slug,
-    norm(
-      [
-        p.name,
-        p.detail,
-        p.colour,
-        p.motif,
-        p.weave,
-        p.tag ?? "",
-        ...p.occasion,
-        ...p.categories.map((c) => categories.find((x) => x.id === c)?.label ?? ""),
-      ].join(" "),
-    ),
-  ]),
-);
+const sareeTextFor = (catalogue: CatalogueItem[], categories: Category[]) =>
+  new Map(
+    catalogue.map((p) => [
+      p.slug,
+      norm(
+        [
+          p.name,
+          p.detail,
+          p.colour,
+          p.motif,
+          p.weave,
+          p.tag ?? "",
+          ...p.occasion,
+          ...p.categories.map((c) => categories.find((x) => x.id === c)?.label ?? ""),
+        ].join(" "),
+      ),
+    ]),
+  );
 const storyText = new Map(allStories.map((s) => [s.slug, norm(`${s.title} ${s.excerpt} ${categoryLabel(s.category)}`)]));
 
 /** Every word typed must appear somewhere in the saree or story. */
@@ -40,6 +42,8 @@ export default function SearchView() {
   const pathname = usePathname();
   const [value, setValue] = useState(params.get("q") ?? "");
   const id = useId();
+  const { products: catalogue, categories } = useStore();
+  const sareeText = useMemo(() => sareeTextFor(catalogue, categories), [catalogue, categories]);
 
   const q = value.trim();
   const words = useMemo(() => norm(q).split(/\s+/).filter(Boolean), [q]);

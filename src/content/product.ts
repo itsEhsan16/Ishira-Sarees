@@ -1,24 +1,22 @@
 // Product detail data — Figma 105:1925 "Ishira — Product · Mayil Kattam".
-// Mayil Kattam carries the exact Figma copy and gallery; every other saree gets
-// details built from its catalogue entry.
+// The live product comes from the store (src/lib/data); `toDetail` adds what the
+// page shows on top of it. `seedDetail` builds the first copy of each saree's
+// text for a new store: Mayil Kattam carries the exact Figma copy and gallery,
+// every other saree gets text built from its seed entry.
 // TODO(client): replace the generated copy, specs and stock with real data.
 
-import { catalogue, categories, type ShopProduct } from "@/content/shop";
+import { categories as seedCategories, type SeedProduct, type ShopProduct } from "@/content/shop";
+import type { Category, GalleryImage, Product, Spec } from "@/lib/data/types";
 
-export type GalleryImage = { src: string; alt: string };
+export type { GalleryImage };
 
-export type ProductDetail = ShopProduct & {
+export type ProductDetail = Product & {
   categoryId: string;
   categoryLabel: string;
   eyebrow: string;
-  tagline: string;
-  colourName: string;
   swatch: string;
-  stock: number;
-  gallery: GalleryImage[];
-  description: string;
   sections: { title: string; body: string }[];
-  woven: { label: string; value: string }[];
+  woven: Spec[];
 };
 
 /** Swatch colour per colour facet (the Figma swatch for Arakku red is #7A141A). */
@@ -65,8 +63,7 @@ const commonSections = (care: string) => [
 
 const CARE = "Dry clean only. Store in muslin, out of direct sun. Refold it a new way every few months so the zari doesn't crack.";
 
-const mayilKattam: Partial<ProductDetail> = {
-  eyebrow: "Bestseller · Bridal",
+const mayilKattam: Partial<SeedDetail> = {
   tagline: "Red silk saree with a gold peacock border",
   colourName: "Arakku red",
   stock: 1,
@@ -79,7 +76,7 @@ const mayilKattam: Partial<ProductDetail> = {
   ],
   description:
     "Deep red silk with a wide gold border of peacocks. Mayil means peacock in Tamil. Handwoven in Kanchipuram over 21 days.",
-  woven: [
+  specs: [
     { label: "Length", value: "6.2 m, incl. 0.8 m blouse piece" },
     { label: "Weight", value: "820 g" },
     { label: "Silk", value: "Pure mulberry, 3-ply yarn" },
@@ -91,30 +88,24 @@ const mayilKattam: Partial<ProductDetail> = {
   ],
 };
 
-export function getProduct(slug: string): ProductDetail | undefined {
-  const p = catalogue.find((x) => x.slug === slug);
-  if (!p) return undefined;
-  const cat = categories.find((c) => c.id === p.categories[0])!;
-  const [colourName] = p.detail.split(" · ");
+type SeedDetail = Pick<Product, "tagline" | "colourName" | "stock" | "gallery" | "description" | "specs">;
 
-  const base: ProductDetail = {
-    ...p,
-    categoryId: cat.id,
-    categoryLabel: cat.label,
-    eyebrow: [p.tag, cat.label].filter(Boolean).join(" · "),
+/** First copy of a saree's page text, for seeding a new store. */
+export function seedDetail(p: SeedProduct): SeedDetail {
+  const cat = seedCategories.find((c) => c.id === p.categories[0]);
+  const [colourName] = p.detail.split(" · ");
+  const base: SeedDetail = {
     tagline: taglineFrom(p.detail),
     colourName,
-    swatch: SWATCH[p.colour] ?? "#7a141a",
     stock: 1,
     gallery: [
       { src: p.image, alt: `${p.name}, folded` },
       ...(p.hoverImage ? [{ src: p.hoverImage, alt: `${p.name}, draped` }] : []),
     ],
     description: `Pure silk Kanjivaram: ${lower(p.detail.replace(" · ", ", "))}. Handwoven in Kanchipuram.`,
-    sections: commonSections(CARE),
-    woven: [
+    specs: [
       { label: "Length", value: "6.2 m, incl. 0.8 m blouse piece" },
-      { label: "Weight", value: WEIGHT[cat.id] ?? "700 g" },
+      { label: "Weight", value: WEIGHT[cat?.id ?? ""] ?? "700 g" },
       { label: "Silk", value: "Pure mulberry, 3-ply yarn" },
       { label: "Zari", value: "Silver core, gold gilt" },
       { label: "Border", value: p.weave === "Korvai" ? "Joined by hand" : "Woven in" },
@@ -123,16 +114,31 @@ export function getProduct(slug: string): ProductDetail | undefined {
       { label: "Care", value: "Dry clean only · store in muslin" },
     ],
   };
-
-  return slug === "mayil-kattam" ? { ...base, ...mayilKattam } : base;
+  return p.slug === "mayil-kattam" ? { ...base, ...mayilKattam } : base;
 }
 
-export const productSlugs = () => catalogue.map((p) => p.slug);
+/** What the product page shows, built from the stored product. */
+export function toDetail(p: Product, cats: Category[]): ProductDetail {
+  const cat = cats.find((c) => c.id === p.categories[0]);
+  const categoryLabel = cat?.label ?? "Sarees";
+  const sections = commonSections(CARE);
+  if (p.story.trim()) sections.unshift({ title: "The story", body: p.story.trim() });
+  return {
+    ...p,
+    categoryId: cat?.id ?? "all",
+    categoryLabel,
+    eyebrow: [p.tag, cat?.label].filter(Boolean).join(" · "),
+    swatch: SWATCH[p.colour] ?? "#7a141a",
+    sections,
+    woven: p.specs,
+  };
+}
 
-/** Four sarees from the same collection first, then others to fill. */
-export function relatedTo(p: ProductDetail): ShopProduct[] {
-  const same = catalogue.filter((x) => x.slug !== p.slug && x.categories.includes(p.categories[0]));
-  const rest = catalogue.filter((x) => x.slug !== p.slug && !same.includes(x));
+/** Four in-stock sarees from the same collection first, then others to fill. */
+export function relatedTo(p: Pick<ShopProduct, "slug" | "categories">, list: ShopProduct[]): ShopProduct[] {
+  const pool = list.filter((x) => x.slug !== p.slug && x.stock > 0);
+  const same = pool.filter((x) => x.categories.includes(p.categories[0]));
+  const rest = pool.filter((x) => !same.includes(x));
   return [...same, ...rest].slice(0, 4);
 }
 
@@ -142,6 +148,7 @@ export const perks = [
   { icon: "/images/product/perk-returns.svg", text: "Easy returns within 7 days" },
 ];
 
+/** Seed value; the live price is in store settings (admin → Settings). */
 export const BLOUSE_TAILORING_AED = 250;
 
 // TODO(client): real WhatsApp business number

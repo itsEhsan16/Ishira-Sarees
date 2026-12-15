@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { BLOUSE_TAILORING_AED, perks, WHATSAPP, type ProductDetail } from "@/content/product";
+import { perks, WHATSAPP, type ProductDetail } from "@/content/product";
+import { useStore } from "@/components/store/StoreProvider";
 import { formatAED } from "@/lib/format";
 import { MaskIcon } from "@/components/ui/primitives";
 import { useBag } from "@/components/bag/BagProvider";
@@ -16,6 +17,11 @@ import { useBag } from "@/components/bag/BagProvider";
 export default function ProductInfo({ product: p }: { product: ProductDetail }) {
   const [tailored, setTailored] = useState(false);
   const bag = useBag();
+  const { find, settings } = useStore();
+  const BLOUSE_TAILORING_AED = settings.tailoringAed;
+  // live stock (the page itself may be cached)
+  const stock = find(p.slug)?.stock ?? p.stock;
+  const soldOut = stock < 1;
   const inBag = bag.has(p.slug);
   const saved = bag.wishlist.includes(p.slug);
   const [open, setOpen] = useState(0); // Description open by default
@@ -66,18 +72,19 @@ export default function ProductInfo({ product: p }: { product: ProductDetail }) 
         </div>
       </fieldset>
 
-      <p className="flex items-center gap-2.5 text-[13px] tracking-[0.01em] text-ink">
-        <span aria-hidden className="size-2 rounded-full bg-gold" />
-        Only {p.stock} available
+      <p className={`flex items-center gap-2.5 text-[13px] tracking-[0.01em] ${soldOut ? "text-oxblood" : "text-ink"}`}>
+        <span aria-hidden className={`size-2 rounded-full ${soldOut ? "bg-oxblood" : "bg-gold"}`} />
+        {soldOut ? "Sold out. Save it to your wishlist and we'll show similar sarees." : `Only ${stock} available`}
       </p>
 
       <div className="flex w-full gap-3">
         <button
           type="button"
           onClick={() => bag.add(p.slug, tailored)}
-          className="t-ui flex-1 rounded-full bg-primary py-5 text-bg transition-colors duration-300 hover:bg-dark"
+          disabled={soldOut}
+          className="t-ui flex-1 rounded-full bg-primary py-5 text-bg transition-colors duration-300 hover:bg-dark disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {inBag ? `Update bag  ·  ${formatAED(total)}` : `Add to bag  ·  ${formatAED(total)}`}
+          {soldOut ? "Sold out" : inBag ? `Update bag  ·  ${formatAED(total)}` : `Add to bag  ·  ${formatAED(total)}`}
         </button>
         <button
           type="button"

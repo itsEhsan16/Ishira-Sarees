@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { MaskIcon } from "@/components/ui/primitives";
 import type { ArticleBlock } from "@/content/articles";
 

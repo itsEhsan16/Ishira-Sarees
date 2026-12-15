@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
 import { ArrowIcon } from "@/components/ui/primitives";
+import { subscribe } from "@/app/actions/forms";
 
 /**
- * Email sign-up line on a dark photo. UI only; Resend wiring lands in Phase 6.
+ * Email sign-up line on a dark photo. Adds the email to the list (Admin →
+ * Subscribers) and sends a welcome email.
  * `submit="arrow"` (homepage) or `submit="text"` (Journal: a gold SUBSCRIBE label).
  */
 export default function NewsletterForm({
@@ -16,11 +18,26 @@ export default function NewsletterForm({
 }) {
   const id = useId();
   const [state, setState] = useState<"idle" | "error" | "done">("idle");
+  const [error, setError] = useState("Please enter a valid email address.");
+  const [pending, start] = useTransition();
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const email = new FormData(e.currentTarget).get("email")?.toString().trim() ?? "";
-    setState(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "done" : "error");
+    const data = new FormData(e.currentTarget);
+    const email = data.get("email")?.toString().trim() ?? "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Please enter a valid email address.");
+      setState("error");
+      return;
+    }
+    data.set("source", submit === "text" ? "journal" : "home");
+    start(async () => {
+      const r = await subscribe(null, data).catch(() => ({ error: "Something went wrong. Please try again." }));
+      if (r?.error) {
+        setError(r.error);
+        setState("error");
+      } else setState("done");
+    });
   };
 
   if (state === "done") {
@@ -32,7 +49,8 @@ export default function NewsletterForm({
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="group/f relative w-[min(440px,85vw)]">
+    <form onSubmit={onSubmit} noValidate aria-busy={pending} className="group/f relative w-[min(440px,85vw)]">
+      <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <label htmlFor={`${id}-email`} className="sr-only">
         Email address
       </label>
@@ -69,7 +87,7 @@ export default function NewsletterForm({
       )}
       {state === "error" && (
         <p id={`${id}-error`} className="t-ui absolute left-0 top-full mt-2 text-left text-gold">
-          Please enter a valid email address.
+          {error}
         </p>
       )}
     </form>

@@ -1,42 +1,34 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
-import {
-  DISCOUNT_CODES,
-  EMIRATES,
-  GIFT_BOX_AED,
-  GIFT_MESSAGE_MAX,
-  ORDER_KEY,
-  quote,
-  SAME_DAY_AED,
-  lineCount,
-  type DeliveryMethod,
-  type Order,
-  type Wrap,
-} from "@/content/bag";
-import { BLOUSE_TAILORING_AED } from "@/content/product";
+import { useEffect, useId, useState } from "react";
+import { EMIRATES, GIFT_MESSAGE_MAX, lineCount, type DeliveryMethod, type Wrap } from "@/content/bag";
 import { formatAED } from "@/lib/format";
+import { computeQuote, type AppliedCode } from "@/lib/pricing-core";
 import { MaskIcon } from "@/components/ui/primitives";
+import { useStore } from "@/components/store/StoreProvider";
+import { checkCode } from "@/app/actions/bag";
+import { checkoutPrefill, placeOrder, type CheckoutInput, type CheckoutPrefill, type PlaceOrderResult } from "@/app/actions/checkout";
 import { useBag } from "./BagProvider";
 import LineThumb from "./LineThumb";
+import PaymentStep from "./PaymentStep";
 import { Check, Field, FormBlock, Pair, primaryBtn, primaryBtnSm, RadioCard, Row, SelectField, TextArea } from "@/components/ui/form";
 import { TrustList } from "./BagView";
 
-type PayMethod = Order["payment"]["method"];
-
-// TODO(client): the real order number will come from the backend.
-const newOrderNumber = () => `ISH-${Math.floor(10000 + Math.random() * 90000)}`;
+type PayMethod = "card" | "apple-pay";
+type Applied = { applied: AppliedCode; label: string };
+type Placed = Extract<PlaceOrderResult, { ok: true }>;
 
 /**
  * Figma 135:2203 (form) + 135:2371 (order summary).
- * TODO(client): payment is not connected yet. Stripe Elements will replace the
- * card fields; until then nothing typed here leaves the browser.
+ * The server prices the order and saves it; payment happens on the next step
+ * (a test payment until Stripe keys are added, then Stripe's card form).
  */
 export default function CheckoutForm() {
-  const { ready, lines, clear } = useBag();
+  const { ready, lines, items, clear, signedIn } = useBag();
+  const { settings } = useStore();
   const router = useRouter();
   const params = useSearchParams();
 
@@ -49,11 +41,50 @@ export default function CheckoutForm() {
   const [hidePrices, setHidePrices] = useState(true);
   const [otherAddress, setOtherAddress] = useState(false);
   const [newsletter, setNewsletter] = useState(true);
+  const [saveAddress, setSaveAddress] = useState(true);
   const [pay, setPay] = useState<PayMethod>(params.get("pay") === "apple-pay" ? "apple-pay" : "card");
-  const [code, setCode] = useState<string | null>(null);
-  const [placing, setPlacing] = useState(false);
+  const [code, setCode] = useState<Applied | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
+  const [placed, setPlaced] = useState<Placed | null>(null);
+  const [done, setDone] = useState(false);
+  const [prefill, setPrefill] = useState<CheckoutPrefill>(null);
 
-  if (!ready || placing) return <div className="min-h-screen" aria-busy="true" />;
+  // Signed-in customers get their details and default address filled in.
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    checkoutPrefill()
+      .then((p) => {
+        if (!live || !p) return;
+        setPrefill(p);
+        if (p.address?.emirate) setEmirate(p.address.emirate);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
+
+  if (done) return <div className="min-h-screen" aria-busy="true" />;
+
+  const finish = (o: Placed) => {
+    setDone(true);
+    clear();
+    router.push(`/order-confirmed?order=${o.orderId}&key=${o.accessKey}`);
+  };
+
+  if (placed && placed.payment.provider !== "none") {
+    return (
+      <PaymentStep
+        order={placed}
+        onPaid={() => finish(placed)}
+        onBack={() => setPlaced(null)}
+      />
+    );
+  }
+
+  if (!ready) return <div className="min-h-screen" aria-busy="true" />;
 
   if (!lines.length) {
     return (
@@ -69,39 +100,56 @@ export default function CheckoutForm() {
 
   // Gift cards go by email, so an order of only gift cards skips delivery and wrapping.
   const ships = lines.some((l) => l.kind === "saree");
-  const q = quote(lines, { delivery: ships ? delivery : "standard", wrap: ships && gift ? wrap : null, code });
+  const soldOut = lines.filter((l) => l.soldOut);
+  const q = computeQuote(lines, { delivery: ships ? delivery : "standard", wrap: ships && gift ? wrap : null }, settings, code?.applied ?? null, settings.vatRate);
+  const err = (k: string) => error?.fields[k];
+  const sareeSubtotal = lines.filter((l) => l.kind === "saree").reduce((t, l) => t + l.price, 0);
+  const standardFree = settings.standardDeliveryAed === 0 || (settings.freeDeliveryOverAed > 0 && sareeSubtotal >= settings.freeDeliveryOverAed);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sending || soldOut.length) return;
     const f = new FormData(e.currentTarget);
     const s = (k: string) => String(f.get(k) ?? "").trim();
-    const order: Order = {
-      number: newOrderNumber(),
-      placedAt: new Date().toISOString(),
+    setSending(true);
+    setError(null);
+    const res = await placeOrder({
+      items,
+      code: code?.applied.code ?? null,
       email: s("email"),
       phone: s("phone"),
       firstName: s("firstName"),
       lastName: s("lastName"),
-      address: ships ? { building: s("building"), apartment: s("apartment"), area: s("area"), emirate } : { building: "", apartment: "", area: "", emirate: "" },
+      ships,
+      address: ships
+        ? { building: s("building"), apartment: s("apartment"), area: s("area"), emirate: emirate as CheckoutInput["address"]["emirate"] }
+        : { building: "", apartment: "", area: "", emirate: "" },
       delivery: ships ? delivery : "standard",
-      gift: ships && gift
-        ? { wrap, name: giftName.trim(), date: s("giftDate"), message: message.trim(), hidePrices, otherAddress: otherAddress ? s("giftAddress") : "" }
-        : null,
-      // Only the last four digits are kept, for the confirmation page.
-      payment: { method: pay, last4: pay === "card" ? s("cardNumber").replace(/\D/g, "").slice(-4) : "" },
-      lines: lines.map((l) => ({ kind: l.kind, slug: l.slug, name: l.name, note: l.note, image: l.image, price: l.price })),
-      code,
-      quote: q,
-    };
-    sessionStorage.setItem(ORDER_KEY, JSON.stringify(order));
-    setPlacing(true);
-    clear();
-    router.push("/order-confirmed");
+      gift:
+        ships && gift
+          ? { wrap, name: giftName.trim(), date: s("giftDate"), message: message.trim(), hidePrices, otherAddress: otherAddress ? s("giftAddress") : "" }
+          : null,
+      paymentMethod: pay,
+      newsletter,
+      saveAddress,
+    }).catch((): PlaceOrderResult => ({ ok: false, error: "Something went wrong. Please try again." }));
+    setSending(false);
+    if (!res.ok) {
+      setError({ message: res.error, fields: res.fields ?? {} });
+      if (res.fields?.code) setCode(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (res.payment.provider === "none") finish(res);
+    else {
+      setPlaced(res);
+      window.scrollTo({ top: 0 });
+    }
   };
 
   return (
     <div className="container-x grid gap-12 pb-20 pt-8 lg:grid-cols-[minmax(0,660fr)_minmax(0,440fr)] lg:gap-[clamp(40px,5.5vw,80px)] xl:px-[120px] lg:pt-14">
-      <form onSubmit={onSubmit} className="flex flex-col gap-12 max-lg:order-2">
+      <form key={prefill ? "prefilled" : "empty"} onSubmit={onSubmit} className="flex flex-col gap-12 max-lg:order-2">
         <ol className="t-label flex items-center gap-3.5 text-ink" aria-label="Checkout steps">
           <li>Bag</li>
           <li aria-hidden className="h-px w-10 bg-ink/25" />
@@ -110,16 +158,41 @@ export default function CheckoutForm() {
           <li className="text-muted/60">Payment</li>
         </ol>
 
+        {(error || soldOut.length > 0) && (
+          <div role="alert" className="rounded-xl border border-oxblood/40 bg-oxblood/5 px-5 py-4 text-[14px] leading-[1.5] text-oxblood">
+            {soldOut.length > 0 ? (
+              <>
+                {soldOut.map((l) => l.name).join(", ")} {soldOut.length === 1 ? "has" : "have"} sold out.{" "}
+                <Link href="/bag" className="underline underline-offset-2">
+                  Go back to your bag
+                </Link>{" "}
+                to remove {soldOut.length === 1 ? "it" : "them"}.
+              </>
+            ) : (
+              <>
+                <p>{error!.message}</p>
+                {Object.keys(error!.fields).length > 0 && (
+                  <ul className="mt-1 list-disc pl-5">
+                    {Object.entries(error!.fields).map(([k, v]) => (
+                      <li key={k}>{v}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
         {/* Contact */}
-        <FormBlock n="01" title="Contact" aside={<Link href="/account/login" className="text-[13px] tracking-[0.01em] text-ink underline underline-offset-4 hover:text-primary">Have an account? Log in</Link>}>
+        <FormBlock n="01" title="Contact" aside={signedIn ? undefined : <Link href="/account/login?next=/checkout" className="text-[13px] tracking-[0.01em] text-ink underline underline-offset-4 hover:text-primary">Have an account? Log in</Link>}>
           <Pair>
-            <Field label="Email" name="email" type="email" autoComplete="email" required />
-            <Field label="Mobile" name="phone" type="tel" autoComplete="tel" placeholder="+971 50 000 0000" required />
+            <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={prefill?.email} required aria-invalid={!!err("email")} />
+            <Field label="Mobile" name="phone" type="tel" autoComplete="tel" placeholder="+971 50 000 0000" defaultValue={prefill?.phone} required aria-invalid={!!err("phone")} />
           </Pair>
           {!ships && (
             <Pair>
-              <Field label="First name" name="firstName" autoComplete="given-name" required />
-              <Field label="Last name" name="lastName" autoComplete="family-name" required />
+              <Field label="First name" name="firstName" autoComplete="given-name" defaultValue={prefill?.firstName} required />
+              <Field label="Last name" name="lastName" autoComplete="family-name" defaultValue={prefill?.lastName} required />
             </Pair>
           )}
           <Check checked={newsletter} onChange={setNewsletter}>
@@ -132,8 +205,8 @@ export default function CheckoutForm() {
         {/* Delivery */}
         <FormBlock n="02" title="Delivery">
           <Pair>
-            <Field label="First name" name="firstName" autoComplete="given-name" required />
-            <Field label="Last name" name="lastName" autoComplete="family-name" required />
+            <Field label="First name" name="firstName" autoComplete="given-name" defaultValue={prefill?.firstName} required />
+            <Field label="Last name" name="lastName" autoComplete="family-name" defaultValue={prefill?.lastName} required />
           </Pair>
           <Pair>
             <SelectField
@@ -148,15 +221,27 @@ export default function CheckoutForm() {
               name="emirate"
               autoComplete="address-level1"
             />
-            <Field label="Area" name="area" autoComplete="address-level3" required />
+            <Field label="Area" name="area" autoComplete="address-level3" defaultValue={prefill?.address?.area} required />
           </Pair>
           <Pair>
-            <Field label="Building / villa" name="building" autoComplete="address-line1" required />
-            <Field label="Apartment, floor (optional)" name="apartment" autoComplete="address-line2" />
+            <Field label="Building / villa" name="building" autoComplete="address-line1" defaultValue={prefill?.address?.building} required />
+            <Field label="Apartment, floor (optional)" name="apartment" autoComplete="address-line2" defaultValue={prefill?.address?.apartment} />
           </Pair>
+          {signedIn && (
+            <Check checked={saveAddress} onChange={setSaveAddress}>
+              Save this address to my account
+            </Check>
+          )}
           <fieldset className="flex flex-col gap-2.5 pt-2">
             <legend className="mb-2.5 text-[12px] leading-[1.2] tracking-[0.01em] text-muted">Delivery method</legend>
-            <RadioCard name="delivery" checked={delivery === "standard"} onChange={() => setDelivery("standard")} title="Standard delivery" note="2–4 working days, insured" price="Free" />
+            <RadioCard
+              name="delivery"
+              checked={delivery === "standard"}
+              onChange={() => setDelivery("standard")}
+              title="Standard delivery"
+              note="2–4 working days, insured"
+              price={standardFree ? "Free" : formatAED(settings.standardDeliveryAed)}
+            />
             <RadioCard
               name="delivery"
               checked={delivery === "same-day"}
@@ -164,7 +249,7 @@ export default function CheckoutForm() {
               disabled={emirate !== "Dubai"}
               title="Same-day in Dubai"
               note={emirate === "Dubai" ? "Order before 2 pm" : "Only for addresses in Dubai"}
-              price={formatAED(SAME_DAY_AED)}
+              price={formatAED(settings.sameDayAed)}
             />
           </fieldset>
         </FormBlock>
@@ -199,7 +284,7 @@ export default function CheckoutForm() {
                   <legend className="mb-5 text-[12px] leading-[1.2] tracking-[0.01em] text-muted">Wrapping</legend>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <WrapCard checked={wrap === "tissue"} onChange={() => setWrap("tissue")} image="/images/weave/finishing.jpg" title="Tissue & ribbon" note="Tissue paper and a silk ribbon" price="Free" />
-                    <WrapCard checked={wrap === "box"} onChange={() => setWrap("box")} image="/images/journal/gift.jpg" title="Gift box" note="A brown gift box with fresh jasmine" price={formatAED(GIFT_BOX_AED)} />
+                    <WrapCard checked={wrap === "box"} onChange={() => setWrap("box")} image="/images/journal/gift.jpg" title="Gift box" note="A brown gift box with fresh jasmine" price={formatAED(settings.giftBoxAed)} />
                   </div>
                 </fieldset>
                 <Pair>
@@ -233,24 +318,15 @@ export default function CheckoutForm() {
             <RadioCard name="pay" checked={pay === "card"} onChange={() => setPay("card")} title="Card" />
             <RadioCard name="pay" checked={pay === "apple-pay"} onChange={() => setPay("apple-pay")} title="Apple Pay" />
           </fieldset>
-          {pay === "card" ? (
-            <>
-              <CardNumberField />
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Expiry" name="cardExpiry" autoComplete="cc-exp" inputMode="numeric" placeholder="MM / YY" pattern="\d{2}\s?/\s?\d{2}" required />
-                <Field label="CVC" name="cardCvc" autoComplete="cc-csc" inputMode="numeric" placeholder="•••" pattern="\d{3,4}" maxLength={4} required />
-                <Field label="Name on card" name="cardName" autoComplete="cc-name" required />
-              </div>
-            </>
-          ) : (
-            <p className="text-[13px] leading-[1.6] text-muted">You&apos;ll confirm the payment with Apple Pay when you place the order.</p>
-          )}
+          <p className="text-[13px] leading-[1.6] text-muted">
+            {pay === "card" ? "You'll enter your card on the next step." : "You'll confirm with Apple Pay on the next step."} Your card details go straight to our payment provider. We never see or store them.
+          </p>
         </FormBlock>
 
         <div className="flex flex-col gap-4">
-          <button type="submit" className={`${primaryBtn} w-full py-5`}>
+          <button type="submit" disabled={sending || soldOut.length > 0} className={`${primaryBtn} w-full py-5 disabled:cursor-not-allowed disabled:opacity-60`}>
             <MaskIcon src="/icons/lock.svg" size={14} />
-            Pay {formatAED(q.total)}
+            {sending ? "Placing your order…" : q.total > 0 ? `Continue to payment · ${formatAED(q.total)}` : "Place order"}
           </button>
           <p className="text-center text-[12px] leading-[1.4] tracking-[0.01em] text-muted">
             Payments are processed securely by Stripe. By placing your order you agree to our{" "}
@@ -284,9 +360,9 @@ function OrderSummary({
   hasMessage,
   giftName,
 }: {
-  q: ReturnType<typeof quote>;
-  code: string | null;
-  setCode: (c: string | null) => void;
+  q: ReturnType<typeof computeQuote>;
+  code: Applied | null;
+  setCode: (c: Applied | null) => void;
   /** null when nothing ships (gift cards only) */
   delivery: DeliveryMethod | null;
   gift: boolean;
@@ -296,18 +372,24 @@ function OrderSummary({
   giftName: string;
 }) {
   const { lines } = useBag();
+  const { settings } = useStore();
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
   const id = useId();
+  const sareeSubtotal = lines.filter((l) => l.kind === "saree").reduce((s, l) => s + l.price, 0);
 
-  const apply = () => {
+  const apply = async () => {
     const c = input.trim().toUpperCase();
-    if (!c) return;
-    if (DISCOUNT_CODES[c] !== undefined) {
-      setCode(c);
+    if (!c || checking) return;
+    setChecking(true);
+    const r = await checkCode(c, sareeSubtotal).catch(() => ({ ok: false as const, error: "We couldn't check that code. Try again." }));
+    setChecking(false);
+    if (r.ok) {
+      setCode({ applied: r.applied, label: r.label });
       setInput("");
       setError("");
-    } else setError("That code didn't work. Check it and try again.");
+    } else setError(r.error);
   };
 
   const giftNote = [
@@ -334,7 +416,7 @@ function OrderSummary({
               <p className="font-serif text-[19px] text-ink">{l.name}</p>
               <p className="text-[12px] tracking-[0.01em] text-muted">
                 {l.note}
-                {l.tailored && ` +${formatAED(BLOUSE_TAILORING_AED)}`}
+                {l.tailored && ` +${formatAED(settings.tailoringAed)}`}
               </p>
               <p className="text-[12px] tracking-[0.01em] text-muted">{l.kind === "gift-card" ? l.detail : "Qty 1"}</p>
             </div>
@@ -363,8 +445,8 @@ function OrderSummary({
             aria-describedby={error ? `${id}-code-err` : undefined}
             className="min-w-0 flex-1 rounded-lg border border-ink/22 bg-bg px-3.5 py-3 text-[13px] tracking-[0.01em] text-ink placeholder:text-muted/80 focus:border-primary focus:outline-none"
           />
-          <button type="button" onClick={apply} className="rounded-lg border border-ink/30 px-[18px] py-3 text-[13px] tracking-[0.01em] text-ink transition-colors hover:border-ink/60">
-            Apply
+          <button type="button" onClick={apply} disabled={checking} className="rounded-lg border border-ink/30 px-[18px] py-3 text-[13px] tracking-[0.01em] text-ink transition-colors hover:border-ink/60 disabled:opacity-60">
+            {checking ? "Checking…" : "Apply"}
           </button>
         </div>
         {error && (
@@ -386,12 +468,12 @@ function OrderSummary({
         {code && (
           <div className="flex justify-between gap-4">
             <dt className="text-muted">
-              Welcome offer ({code}){" "}
+              {code.label}{" "}
               <button type="button" onClick={() => setCode(null)} className="ml-1 underline underline-offset-2 hover:text-ink">
                 Remove
               </button>
             </dt>
-            <dd className="whitespace-nowrap text-ink">– {formatAED(q.discount)}</dd>
+            <dd className="whitespace-nowrap text-ink">– {formatAED(code.applied.kind === "coupon" ? q.discount : q.giftCard)}</dd>
           </div>
         )}
       </dl>
@@ -416,30 +498,6 @@ function OrderSummary({
 }
 
 /* ---------- Checkout-only parts ---------- */
-
-function CardNumberField() {
-  const [v, setV] = useState("");
-  return (
-    <Field
-      label="Card number"
-      name="cardNumber"
-      autoComplete="cc-number"
-      inputMode="numeric"
-      placeholder="1234  5678  9012  3456"
-      value={v}
-      onChange={(e) =>
-        setV(
-          e.target.value
-            .replace(/\D/g, "")
-            .slice(0, 19)
-            .replace(/(\d{4})(?=\d)/g, "$1  "),
-        )
-      }
-      pattern="[\d ]{14,25}"
-      required
-    />
-  );
-}
 
 function WrapCard({ checked, onChange, image, title, note, price }: { checked: boolean; onChange: () => void; image: string; title: string; note: string; price: string }) {
   return (

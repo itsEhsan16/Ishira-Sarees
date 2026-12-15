@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import type { BagLine } from "@/content/bag";
 import { MaskIcon } from "@/components/ui/primitives";
 

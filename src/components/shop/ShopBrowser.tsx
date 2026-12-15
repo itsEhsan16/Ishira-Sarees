@@ -1,11 +1,9 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  catalogue,
-  categories,
   facets,
   PAGE_SIZE,
   priceBand,
@@ -19,6 +17,7 @@ import ProductCard from "@/components/ui/ProductCard";
 import { MaskIcon } from "@/components/ui/primitives";
 import ZariBorder from "@/components/home/ZariBorder";
 import FilterMenu from "./FilterMenu";
+import { useStore } from "@/components/store/StoreProvider";
 
 type Selected = Record<FacetId, string[]>;
 const NONE: Selected = { colour: [], motif: [], price: [], occasion: [], weave: [] };
@@ -30,9 +29,11 @@ const valueOf = (p: ShopProduct, f: FacetId): string[] =>
 /**
  * Figma 101:1777 — Section / Header, Border Zari, Filters and Grid.
  * Category tabs, filter menus, active-filter chips, sort and "Load more" all
- * work on the catalogue in src/content/shop.ts.
+ * work on the live catalogue from the store.
  */
 export default function ShopBrowser() {
+  const { products: catalogue, categories: cats } = useStore();
+  const categories = useMemo(() => [{ id: "all", label: "All sarees" }, ...cats.map((c) => ({ id: c.id, label: c.label }))], [cats]);
   const [category, setCategory] = useState<string>("all");
   const [selected, setSelected] = useState<Selected>(NONE);
   const [sort, setSort] = useState<SortId>("featured");
@@ -43,7 +44,7 @@ export default function ShopBrowser() {
     const params = new URLSearchParams(window.location.search);
     const cat = params.get("category");
     /* eslint-disable react-hooks/set-state-in-effect -- read the URL once after mount */
-    if (cat && categories.some((c) => c.id === cat)) setCategory(cat);
+    if (cat && cats.some((c) => c.id === cat)) setCategory(cat);
     const fromUrl = { ...NONE };
     let any = false;
     for (const f of FACET_IDS) {
@@ -55,12 +56,12 @@ export default function ShopBrowser() {
     }
     if (any) setSelected(fromUrl);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [cats]);
 
   const results = useMemo(() => {
     const list = catalogue.filter(
       (p) =>
-        (category === "all" || p.categories.includes(category as ShopProduct["categories"][number])) &&
+        (category === "all" || p.categories.includes(category)) &&
         FACET_IDS.every((f) => selected[f].length === 0 || valueOf(p, f).some((v) => selected[f].includes(v))),
     );
     const by: Record<SortId, (a: ShopProduct, b: ShopProduct) => number> = {
@@ -69,8 +70,9 @@ export default function ShopBrowser() {
       "price-desc": (a, b) => b.priceAed - a.priceAed,
       name: (a, b) => a.name.localeCompare(b.name),
     };
-    return [...list].sort(by[sort]);
-  }, [category, selected, sort]);
+    // sold-out sarees stay visible, after the ones you can buy
+    return [...list].sort((a, b) => Number(a.stock < 1) - Number(b.stock < 1) || by[sort](a, b));
+  }, [catalogue, category, selected, sort]);
 
   // Any change to what's being browsed starts the list from the top again.
   const resetPage = () => setVisible(PAGE_SIZE);

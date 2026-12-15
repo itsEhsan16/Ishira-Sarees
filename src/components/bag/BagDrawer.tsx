@@ -1,11 +1,12 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { lineCount, toLine } from "@/content/bag";
-import { getProduct, relatedTo } from "@/content/product";
+import { relatedTo } from "@/content/product";
+import { useStore } from "@/components/store/StoreProvider";
 import { formatAED } from "@/lib/format";
 import { MaskIcon } from "@/components/ui/primitives";
 import { useLenis } from "@/components/motion/SmoothScroll";
@@ -15,15 +16,16 @@ import LineThumb from "./LineThumb";
 /** Figma 140:2370 — "Added to your bag" drawer, opened by Add to bag. */
 export default function BagDrawer() {
   const { drawer, closeDrawer, lines, has } = useBag();
+  const { find, products, settings } = useStore();
   const lenis = useLenis();
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
   const open = drawer.open;
 
-  const item = lines.find((l) => l.slug === drawer.slug) ?? (drawer.slug ? toLine({ kind: "saree", slug: drawer.slug, tailored: false }) : null);
+  const item = lines.find((l) => l.slug === drawer.slug) ?? (drawer.slug ? toLine({ kind: "saree", slug: drawer.slug, tailored: false }, find, settings) : null);
   const isGift = item?.kind === "gift-card";
-  const detail = drawer.slug ? getProduct(drawer.slug) : undefined;
-  const suggestions = detail ? relatedTo(detail).filter((p) => !has(p.slug)).slice(0, 3) : [];
+  const detail = drawer.slug ? find(drawer.slug) : undefined;
+  const suggestions = detail ? relatedTo(detail, products).filter((p) => !has(p.slug)).slice(0, 3) : [];
   const subtotal = lines.reduce((s, l) => s + l.price, 0);
 
   // Lock page scroll, focus the close button, close on Escape.
@@ -86,7 +88,7 @@ export default function BagDrawer() {
               <p className="text-[13px] tracking-[0.01em] text-muted">{item.note}</p>
               <p className="text-[15px] tracking-[0.01em] text-ink">{formatAED(item.price)}</p>
               <p className="text-[12px] tracking-[0.01em] text-gold">
-                {isGift ? item.detail : "Only 1 available. Held for 30 minutes."}
+                {isGift ? item.detail : "One of a kind. Check out soon to make it yours."}
               </p>
             </div>
           </div>

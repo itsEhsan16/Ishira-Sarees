@@ -1,32 +1,41 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
 import { Check, Field, Pair, primaryBtn, SentNotice } from "@/components/ui/form";
+import { signIn, signUp, type FormState } from "@/app/actions/account";
+import { useBag } from "@/components/bag/BagProvider";
+import FormError from "./FormError";
 
-/**
- * Sign in / create account card.
- * TODO(client): Phase 3 connects this to Supabase Auth. Until then it only
- * checks the fields and explains that guest checkout works.
- */
+/** Sign in / create account card. */
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const login = mode === "login";
-  const [sent, setSent] = useState(false);
   const [news, setNews] = useState(true);
+  const [state, action, pending] = useActionState<FormState, FormData>(login ? signIn : signUp, null);
+  const router = useRouter();
+  const params = useSearchParams();
+  const next = params.get("next") ?? "";
+  const { resync } = useBag();
 
-  if (sent) {
-    return (
-      <SentNotice
-        title="Accounts open soon"
-        body="We're still setting up accounts. You can order as a guest today, and we'll email your receipt and delivery updates."
-      >
-        <Link href="/shop" className={`${primaryBtn} mt-2`}>
-          Shop sarees
-        </Link>
-      </SentNotice>
-    );
+  // Signed in: merge this browser's bag and wishlist into the account, then go on.
+  useEffect(() => {
+    if (!state?.ok || !state.next) return;
+    resync()
+      .catch(() => undefined)
+      .finally(() => {
+        router.replace(state.next!);
+        router.refresh();
+      });
+  }, [state, resync, router]);
+
+  if (state?.ok && state.message) {
+    return <SentNotice title="Check your email" body={state.message} />;
   }
+
+  const f = state?.fields ?? {};
+  const keep = next ? `?next=${encodeURIComponent(next)}` : "";
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-sand/35 p-6 sm:p-10">
@@ -38,46 +47,50 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         {login ? "Track orders and see your saved sarees." : "Save sarees, track orders and check out faster."}
       </p>
 
-      <form
-        className="mt-8 flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSent(true);
-        }}
-      >
+      <form action={action} className="mt-8 flex flex-col gap-4">
+        <input type="hidden" name="next" value={next} />
+        <FormError state={state} />
         {!login && (
-          <Pair>
-            <Field label="First name" name="firstName" autoComplete="given-name" required />
-            <Field label="Last name" name="lastName" autoComplete="family-name" required />
-          </Pair>
+          <>
+            {/* honeypot: hidden from people, bots fill it in */}
+            <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+            <Pair>
+              <Field label="First name" name="firstName" autoComplete="given-name" required aria-invalid={!!f.firstName} />
+              <Field label="Last name" name="lastName" autoComplete="family-name" required aria-invalid={!!f.lastName} />
+            </Pair>
+          </>
         )}
-        <Field label="Email" name="email" type="email" autoComplete="email" required />
+        <Field label="Email" name="email" type="email" autoComplete="email" required aria-invalid={!!f.email} />
         <Field
           label="Password"
           name="password"
           type="password"
           autoComplete={login ? "current-password" : "new-password"}
-          minLength={8}
+          minLength={login ? undefined : 8}
           hint={login ? undefined : "At least 8 characters"}
           required
+          aria-invalid={!!f.password}
         />
         {login ? (
-          <Link href="/contact" className="-mt-1 self-start text-[12px] tracking-[0.01em] text-ink underline underline-offset-4 hover:text-primary">
+          <Link href="/account/forgot-password" className="-mt-1 self-start text-[12px] tracking-[0.01em] text-ink underline underline-offset-4 hover:text-primary">
             Forgot your password?
           </Link>
         ) : (
-          <Check checked={news} onChange={setNews}>
-            Email me about new arrivals
-          </Check>
+          <>
+            <input type="hidden" name="newsletter" value={news ? "on" : ""} />
+            <Check checked={news} onChange={setNews}>
+              Email me about new arrivals
+            </Check>
+          </>
         )}
-        <button type="submit" className={`${primaryBtn} mt-2 w-full`}>
-          {login ? "Sign in" : "Create account"}
+        <button type="submit" disabled={pending || !!state?.ok} className={`${primaryBtn} mt-2 w-full disabled:opacity-60`}>
+          {pending || state?.ok ? (login ? "Signing in…" : "Creating your account…") : login ? "Sign in" : "Create account"}
         </button>
       </form>
 
       <p className="mt-6 text-center text-[13px] leading-[1.2] tracking-[0.01em] text-muted">
         {login ? "New to Ishira? " : "Already have an account? "}
-        <Link href={login ? "/account/register" : "/account/login"} className="text-ink underline underline-offset-4 hover:text-primary">
+        <Link href={(login ? "/account/register" : "/account/login") + keep} className="text-ink underline underline-offset-4 hover:text-primary">
           {login ? "Create an account" : "Sign in"}
         </Link>
       </p>
