@@ -1,4 +1,4 @@
-// Homepage copy and static data, taken verbatim from Figma frame 77:1611.
+// Homepage copy and static data. Layout follows Figma frame 77:1611.
 // Bestsellers will move to Supabase (`is_featured`) in Phase 3.
 
 export const nav = {
@@ -10,6 +10,7 @@ export const nav = {
   ],
   actions: [
     { label: "Search", href: "/search" },
+    { label: "Account", href: "/account" },
     { label: "Wishlist", href: "/account/wishlist" },
     { label: "Bag", href: "/bag" },
   ],
@@ -20,12 +21,20 @@ export const nav = {
 export const hero = {
   label: "New arrivals",
   title: ["Handwoven", "silk sarees."],
-  body: "Pure silk and real zari, made by hand in Kanchipuram.",
+  body: "Pure Kanjivaram silk from Kanchipuram, delivered across the UAE.",
   cta: { label: "Shop sarees", href: "/shop" },
   image: "/images/hero.jpg",
 };
 
-export const materials = ["Kanchipuram", "Mulberry Silk", "Silver Zari", "Korvai", "Handloom"];
+/** The four promises under the hero. Icons are the gold illustrations from The Weave. */
+export const promises = [
+  { title: "Silk Mark certified", body: "Every saree comes with its Silk Mark tag.", icon: { src: "/images/weave/icon-cocoon.png", w: 911, h: 658 } },
+  { title: "Made by hand", body: "Woven on a handloom, not a machine.", icon: { src: "/images/weave/icon-loom.png", w: 859, h: 852 } },
+  { title: "Free UAE delivery", body: "Insured delivery to every emirate.", icon: { src: "/images/product/illustration-folded-saree.png", w: 996, h: 795 } },
+  { title: "Draping help", body: "Book a session at our Dubai studio.", icon: { src: "/images/weave/icon-korvai.png", w: 862, h: 957 } },
+];
+
+export const materials = ["Pure Silk", "Real Zari", "Handwoven", "Silk Mark", "UAE Delivery"];
 
 export type Product = {
   slug: string;
@@ -59,7 +68,35 @@ export const bestsellers: Product[] = [
 
 export const intro = {
   lead: "Welcome to Ishira.",
-  rest: " We bring handwoven silk sarees from Kanchipuram to the UAE, chosen one by one.",
+  rest: " Every saree begins as a thread of mulberry silk and a spool of real zari — and ends as an heirloom, woven by hand over weeks, meant to be worn for a lifetime and passed on.",
+};
+
+/** Homepage "Find your Kanjivaram": choices map to the shop's own filters. */
+export const finder = {
+  label: "Quick find",
+  title: ["Find your", "Kanjivaram"],
+  body: "Choose a price, a colour and a motif. We'll show you the sarees that match.",
+  image: "/images/finder-bg.jpg",
+  colours: [
+    { name: "Red", hex: "#9e1022" },
+    { name: "Pink", hex: "#d66aa6" },
+    { name: "Purple", hex: "#5b2368" },
+    { name: "Blue", hex: "#1b2f8f" },
+    { name: "Green", hex: "#0f6a3c" },
+    { name: "Yellow", hex: "#e0a417" },
+    { name: "Orange", hex: "#d2561c" },
+    { name: "Ivory", hex: "#efe6d2" },
+    { name: "Black", hex: "#141014" },
+  ],
+  // `facet` is the shop's motif value; `tint` puts a gold illustration on a coloured tile
+  motifs: [
+    { facet: "Paisley", label: "Mango", image: "/images/collections/butti-mango.jpg" },
+    { facet: "Peacock", label: "Peacock", image: "/images/collections/butti-peacock.jpg" },
+    { facet: "Parrot", label: "Parrot", image: "/images/collections/butti-parrot.jpg" },
+    { facet: "Swan", label: "Swan", image: "/images/motif-annam.png", tint: "radial-gradient(circle at 50% 40%, #7a1c3a, #3d0c1f)" },
+    { facet: "Elephant", label: "Elephant", image: "/images/shop/illustration-elephant.png", tint: "radial-gradient(circle at 50% 40%, #2a5a3c, #0f2a1c)" },
+    { facet: "Buttas", label: "Buttas", image: "/images/collections/butti-flower.jpg" },
+  ],
 };
 
 export const collections = [
@@ -75,52 +112,58 @@ export const quote = {
 
 export const weave = {
   label: "The Weave",
-  title: ["How a saree", "is made"],
-  body: "Four steps, all done by hand. This is what makes a Kanjivaram last.",
+  title: ["The story of", "a Kanjivaram"],
+  body: "Pure silk, real zari and weeks of work on a handloom. That is why a Kanjivaram lasts for years.",
+  // one picture behind the whole section on desktop; phones show each step's own cut-out instead
+  // (swap in "/images/weave/story-bg-nano.jpg" for the Nano Banana 3 version — its layout differs, so recheck text spots)
+  // desktop only: zari spools laid over the empty velvet (cut from story-bg-3.jpg)
+  spools: { src: "/images/weave/story-spools.png", width: 580, height: 400 },
+  background: { src: "/images/weave/story-bg-2.png", alt: "Silk cocoons and silk yarn, a peacock saree and a handloom on plum velvet" },
   chapters: [
     {
-      numeral: "Step 1",
-      title: "The Silk",
-      body: "Pure mulberry silk, twisted into a strong thread. It gives the saree its weight and rich colour.",
-      meta: "Mulberry silk · 3-ply yarn",
-      image: "/images/story-silk.jpg",
+      title: "The silk",
+      body: "Thick mulberry silk, dyed in deep colours. It gives the saree its weight and drape.",
+      image: { src: "/images/weave/story-silk.webp", width: 1400, height: 1034, alt: "White silk cocoons in a brass bowl beside red and gold silk yarn" },
     },
     {
-      numeral: "Step 2",
-      title: "The Zari",
-      body: "Silk thread wrapped in silver and coated in gold. Real zari keeps its shine for years.",
-      meta: "Silver and gold",
-      image: "/images/story-zari.jpg",
+      title: "The zari",
+      body: "Silver thread coated in real gold. It keeps its shine for years.",
+      image: { src: "/images/weave/story-zari.webp", width: 1400, height: 1079, alt: "Spools of gold and silver zari thread" },
     },
     {
-      numeral: "Step 3",
-      title: "The Border",
-      body: "The body and border are woven apart, then joined by hand. The border never comes loose.",
-      meta: "Hand-joined border",
-      image: "/images/story-korvai.jpg",
+      title: "The border",
+      note: "Korvai",
+      body: "The border is woven on its own, then joined to the saree by hand. It never comes loose.",
+      image: { src: "/images/weave/story-korvai.webp", width: 1143, height: 1529, alt: "A maroon Kanjivaram with a gold peacock and a wide gold border" },
     },
     {
-      numeral: "Step 4",
-      title: "The Loom",
-      body: "Two weavers work one wooden loom for 2 to 4 weeks. Every pattern is woven, never printed.",
-      meta: "14–28 days on the loom",
-      image: "/images/story-loom.jpg",
+      title: "The loom",
+      body: "Two weavers work on one saree for 2 to 4 weeks. Every pattern is woven, never printed.",
+      image: { src: "/images/weave/story-loom.webp", width: 1400, height: 933, alt: "A weaver's hands passing the shuttle on a wooden handloom" },
     },
   ],
 };
 
 export const emirates = {
-  label: "Visit us in Dubai",
-  title: ["Made in Kanchipuram.", "Available in Dubai."],
-  body: "Visit our Dubai studio to see the sarees in person. We can also help you drape one.",
+  label: "Dubai studio",
+  title: ["Try before", "you buy."],
+  body: "See the colours and feel the silk in person at our Dubai studio. We will help you drape it too.",
   cta: { label: "Book a visit", href: "/draping-studio" },
   image: "/images/mural.jpg",
   care: [
-    { n: "01", title: "Silk Mark Certified", body: "Every saree has a Silk Mark tag for pure silk." },
-    { n: "02", title: "Handloom Woven", body: "Made on a handloom in Kanchipuram." },
-    { n: "03", title: "Free UAE Delivery", body: "Free, insured delivery across the UAE." },
-    { n: "04", title: "Draping in Dubai", body: "Get help draping your saree at our studio." },
+    { n: "01", title: "Silk Mark Certified", body: "Every saree comes with its Silk Mark tag." },
+    { n: "02", title: "Made by Hand", body: "Woven on a handloom, not a machine." },
+    { n: "03", title: "Free UAE Delivery", body: "Insured delivery to every emirate." },
+    { n: "04", title: "Draping Help", body: "Book a draping session at our Dubai studio." },
   ],
+};
+
+// Journal picks on the homepage: the first story is the large card, the other two sit beside it.
+export const guides = {
+  label: "Journal",
+  title: "Care and styling guides",
+  link: { label: "Read all", href: "/journal" },
+  slugs: ["caring-for-silk-in-the-uae-climate", "five-easy-ways-to-drape-a-saree", "how-to-choose-a-saree-as-a-gift"],
 };
 
 export const instagram = {

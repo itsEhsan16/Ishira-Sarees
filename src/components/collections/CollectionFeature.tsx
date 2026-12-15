@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { collectionFeatures } from "@/content/collections";
+import type { CollectionFeatureData } from "@/content/collections";
 import { formatAED } from "@/lib/format";
 import { ArrowLink, PillButton } from "@/components/ui/primitives";
 
-type Feature = (typeof collectionFeatures)[number];
+type Feature = CollectionFeatureData;
 
 const INTERVAL = 4000;
 

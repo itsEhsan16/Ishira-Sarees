@@ -1,9 +1,11 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
-import { ORDER_KEY, WHATSAPP_DISPLAY, type Order } from "@/content/bag";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { WHATSAPP_DISPLAY } from "@/content/bag";
+import type { Order } from "@/lib/data/types";
 import { WHATSAPP } from "@/content/product";
 import { formatAED } from "@/lib/format";
 import { MaskIcon } from "@/components/ui/primitives";
@@ -11,45 +13,48 @@ import { outlineBtnSm, primaryBtnSm, Row } from "@/components/ui/form";
 import LineThumb from "./LineThumb";
 
 const DAY = 86_400_000;
-const noSubscribe = () => () => {};
 const longDate = (d: Date, year = true) =>
   d.toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
 const time = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
 
-/**
- * Figma 141:2280 → 141:2366. Shows the order saved by the checkout in this
- * browser tab. TODO(client): read the order from the backend once payments are live.
- */
-export default function OrderConfirmed() {
-  // undefined while rendering on the server, then the saved order (or null).
-  const raw = useSyncExternalStore(
-    noSubscribe,
-    () => sessionStorage.getItem(ORDER_KEY),
-    () => undefined,
+/** Shown while Stripe confirms a payment: checks again every few seconds. */
+export function PaymentPending({ number }: { number: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    const t = window.setInterval(() => router.refresh(), 3000);
+    return () => window.clearInterval(t);
+  }, [router]);
+  return (
+    <section className="container-x flex min-h-[60vh] flex-col items-center justify-center gap-[18px] py-24 text-center" aria-busy="true">
+      <h1 className="font-display text-[clamp(40px,4vw,56px)] leading-none text-ink">Confirming your payment</h1>
+      <p className="t-body-l max-w-[520px] text-muted">Order {number}. This takes a few seconds. Please keep this page open.</p>
+    </section>
   );
-  const order = useMemo<Order | null | undefined>(() => {
-    if (raw === undefined) return undefined;
-    try {
-      return raw ? (JSON.parse(raw) as Order) : null;
-    } catch {
-      return null;
-    }
-  }, [raw]);
+}
 
-  if (order === undefined) return <div className="min-h-[70vh]" aria-busy="true" />;
-  if (order === null) {
-    return (
-      <section className="container-x flex flex-col items-center gap-[18px] pb-[140px] pt-[110px] text-center">
-        <h1 className="font-display text-[clamp(40px,4vw,56px)] leading-none text-ink">No recent order</h1>
-        <p className="t-body-l max-w-[520px] text-muted">We couldn&apos;t find an order in this window. Check your email for your receipt.</p>
-        <Link href="/shop" className={primaryBtnSm}>
+export function NoOrder() {
+  return (
+    <section className="container-x flex flex-col items-center gap-[18px] pb-[140px] pt-[110px] text-center">
+      <h1 className="font-display text-[clamp(40px,4vw,56px)] leading-none text-ink">We couldn&apos;t find that order</h1>
+      <p className="t-body-l max-w-[520px] text-muted">Check the link in your receipt email, or sign in to see your orders.</p>
+      <div className="flex flex-wrap justify-center gap-3.5">
+        <Link href="/account/orders" className={primaryBtnSm}>
+          Your orders
+        </Link>
+        <Link href="/shop" className={outlineBtnSm}>
           Shop sarees
         </Link>
-      </section>
-    );
-  }
+      </div>
+    </section>
+  );
+}
 
-  const placed = new Date(order.placedAt);
+/**
+ * Figma 141:2280 → 141:2366. The order comes from the server (the page checks
+ * the private link key or that it belongs to the signed-in customer).
+ */
+export default function OrderConfirmed({ order, signedIn }: { order: Order; signedIn: boolean }) {
+  const placed = new Date(order.paidAt ?? order.createdAt);
   const sameDay = order.delivery === "same-day";
   const deliverOn = order.gift?.date ? new Date(`${order.gift.date}T00:00:00`) : new Date(placed.getTime() + (sameDay ? 0 : 4) * DAY);
   const q = order.quote;
@@ -65,7 +70,11 @@ export default function OrderConfirmed() {
     { title: "Dispatched", note: sameDay ? "Today" : "Tomorrow" },
     { title: "Delivered", note: sameDay && !g?.date ? "Today" : longDate(deliverOn, false) },
   ];
-  const current = 1; // packing is next
+  // where the order is now: packing is next after payment
+  const current = order.status === "delivered" ? 4 : order.status === "shipped" ? 2 : 1;
+  if (order.status === "shipped" && order.shippedAt) steps[2].note = longDate(new Date(order.shippedAt), false);
+  if (order.status === "delivered" && order.deliveredAt) steps[3].note = longDate(new Date(order.deliveredAt), false);
+  const cancelled = order.status === "cancelled" || order.status === "refunded";
 
   const address = [order.address.building, order.address.apartment, order.address.area].filter(Boolean).join(", ");
 
@@ -76,15 +85,19 @@ export default function OrderConfirmed() {
         <div className="relative size-[110px] sm:size-[130px]">
           <Image src="/images/collections/peacock-medallion.png" alt="" fill priority sizes="130px" className="object-contain" />
         </div>
-        <p className="t-label whitespace-pre text-gold">Order confirmed  ·  {order.number}</p>
+        <p className="t-label whitespace-pre text-gold">
+          {cancelled ? `Order ${order.status}` : "Order confirmed"}  ·  {order.number}
+        </p>
         <h1 className="font-display text-[clamp(44px,5vw,72px)] leading-none tracking-[0.01em] text-ink">Thank you, {order.firstName}</h1>
         <p className="t-body-l max-w-[620px] text-muted">
-          We&apos;re getting your order ready. We&apos;ve emailed your receipt to {order.email}.
+          {cancelled
+            ? "This order was cancelled. If you were charged, the money goes back to your card within 5–10 days."
+            : `We're getting your order ready. We've emailed your receipt to ${order.email}.`}
         </p>
       </section>
 
       {/* Timeline — Figma 141:2285 (only when something ships) */}
-      {ships && (
+      {ships && !cancelled && (
       <section className="container-x pb-[72px] xl:px-[200px]" aria-label="Order progress">
         <ol className="grid grid-cols-4">
           {steps.map((s, i) => {
@@ -124,7 +137,19 @@ export default function OrderConfirmed() {
           <p>
             {order.address.emirate}, UAE · {order.phone}
           </p>
-          <p>{sameDay ? `Same-day · ${formatAED(q.delivery)} · Today` : "Standard · Free · 2–4 days"}</p>
+          <p>{sameDay ? `Same-day · ${formatAED(q.delivery)}` : `Standard · ${q.delivery ? formatAED(q.delivery) : "Free"} · 2–4 days`}</p>
+          {order.trackingNumber && (
+            <p>
+              {order.carrier || "Tracking"}:{" "}
+              {order.trackingUrl ? (
+                <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-primary">
+                  {order.trackingNumber}
+                </a>
+              ) : (
+                order.trackingNumber
+              )}
+            </p>
+          )}
         </DetailCard>
         )}
         {cards.length > 0 && (
@@ -147,11 +172,14 @@ export default function OrderConfirmed() {
           </DetailCard>
         )}
         <DetailCard title="Payment">
-          <p>{order.payment.method === "apple-pay" ? "Apple Pay" : `Card ending ${order.payment.last4}`}</p>
+          <p>
+            {q.total === 0 ? "Gift card" : order.paymentMethod === "apple-pay" ? "Apple Pay" : "Card"}
+            {order.paymentProvider === "test" && q.total > 0 && " (test payment)"}
+          </p>
           <p>
             Paid {formatAED(q.total)} on {longDate(placed)}
           </p>
-          <p>Invoice emailed to you</p>
+          {order.invoiceNumber && <p>Invoice {order.invoiceNumber}</p>}
         </DetailCard>
       </section>
 
@@ -174,7 +202,8 @@ export default function OrderConfirmed() {
             <Row label="Subtotal" value={formatAED(q.subtotal)} />
             {q.wrap > 0 && <Row label="Gift box" value={formatAED(q.wrap)} />}
             <Row label="Delivery" value={q.delivery ? formatAED(q.delivery) : "Free"} />
-            {order.code && <Row label={order.code} value={`– ${formatAED(q.discount)}`} />}
+            {order.couponCode && q.discount > 0 && <Row label={`Code ${order.couponCode}`} value={`– ${formatAED(q.discount)}`} />}
+            {q.giftCard > 0 && <Row label="Gift card" value={`– ${formatAED(q.giftCard)}`} />}
           </dl>
           <div className="h-px w-full bg-ink/14" />
           <p className="flex justify-between gap-4 text-[16px] leading-[1.2] tracking-[0.01em]">
@@ -190,11 +219,10 @@ export default function OrderConfirmed() {
           <Link href="/shop" className={primaryBtnSm}>
             Continue shopping
           </Link>
-          {/* TODO(client): link to the PDF invoice from the payment provider. */}
-          <button type="button" onClick={() => window.print()} className={outlineBtnSm}>
+          <a href={`/api/invoice/${order.id}?key=${order.accessKey}`} target="_blank" rel="noreferrer" className={outlineBtnSm}>
             <MaskIcon src="/icons/download.svg" size={16} />
-            Download invoice
-          </button>
+            Invoice
+          </a>
         </div>
         <p className="text-[13px] leading-[1.2] tracking-[0.01em] text-muted">
           Questions? WhatsApp us on{" "}
@@ -203,9 +231,15 @@ export default function OrderConfirmed() {
           </a>
           .
         </p>
-        <Link href="/account/register" className="text-[13px] leading-[1.2] tracking-[0.01em] text-ink underline underline-offset-4 hover:text-primary">
-          Create an account to track this order →
-        </Link>
+        {signedIn && order.customerId ? (
+          <Link href={`/account/orders/${order.id}`} className="text-[13px] leading-[1.2] tracking-[0.01em] text-ink underline underline-offset-4 hover:text-primary">
+            See this order in your account →
+          </Link>
+        ) : !signedIn ? (
+          <Link href="/account/register" className="text-[13px] leading-[1.2] tracking-[0.01em] text-ink underline underline-offset-4 hover:text-primary">
+            Create an account with {order.email} to track this order →
+          </Link>
+        ) : null}
       </section>
     </>
   );

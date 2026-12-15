@@ -169,6 +169,9 @@ export default function PageMotion({ children }: { children: ReactNode }) {
               autoSplit: true,
               onSplit(self) {
                 gsap.set(el, { visibility: "visible" });
+                // the masks clip at the line height, which cuts off the descenders of g, y, p in
+                // Cormorant; give them room below without moving the text
+                gsap.set(self.masks, { paddingBottom: "0.14em", marginBottom: "-0.14em" });
                 return gsap.from(self.lines, {
                   yPercent: 110,
                   duration: 1.4,
@@ -186,12 +189,12 @@ export default function PageMotion({ children }: { children: ReactNode }) {
               onSplit(self) {
                 return gsap.fromTo(
                   self.words,
-                  { opacity: 0.14 },
+                  { opacity: 0.3 },
                   {
                     opacity: 1,
                     ease: "none",
                     stagger: 0.05,
-                    scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 45%", scrub: 0.6 },
+                    scrollTrigger: { trigger: el, start: "top 85%", end: "bottom 62%", scrub: 0.6 },
                   },
                 );
               },

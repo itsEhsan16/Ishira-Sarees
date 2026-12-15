@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { useState, type MouseEvent } from "react";
 import type { GalleryImage } from "@/content/product";
 import { MaskIcon } from "@/components/ui/primitives";

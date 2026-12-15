@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
-import { BLOUSE_TAILORING_AED } from "@/content/product";
-import { catalogue } from "@/content/shop";
-import { giftCardWhen, lineCount, quote, trustPoints, type BagLine } from "@/content/bag";
+import { giftCardWhen, lineCount, trustPoints, type BagLine } from "@/content/bag";
+import { computeQuote } from "@/lib/pricing-core";
+import { useStore } from "@/components/store/StoreProvider";
 import { formatAED } from "@/lib/format";
 import { MaskIcon } from "@/components/ui/primitives";
 import ProductCard from "@/components/ui/ProductCard";
@@ -44,8 +44,10 @@ function EmptyBag() {
 
 function FilledBag({ lines }: { lines: BagLine[] }) {
   const { has } = useBag();
-  const q = quote(lines);
-  const related = catalogue.filter((p) => !has(p.slug)).slice(0, 4);
+  const { products, settings } = useStore();
+  const q = computeQuote(lines, { delivery: "standard", wrap: null }, settings, null);
+  const related = products.filter((p) => !has(p.slug) && p.stock > 0).slice(0, 4);
+  const soldOut = lines.filter((l) => l.soldOut);
 
   return (
     <>
@@ -105,7 +107,7 @@ function FilledBag({ lines }: { lines: BagLine[] }) {
           </h2>
           <dl className="flex flex-col gap-2.5 text-[13px] leading-[1.2] tracking-[0.01em]">
             <Row label="Subtotal" value={formatAED(q.subtotal)} />
-            <Row label="Delivery · Standard" value="Free" />
+            <Row label="Delivery · Standard" value={q.delivery ? formatAED(q.delivery) : "Free"} />
             <Row label="Gift wrapping" value="Chosen at checkout" />
           </dl>
           <div className="h-px w-full bg-ink/14" />
@@ -116,16 +118,25 @@ function FilledBag({ lines }: { lines: BagLine[] }) {
             </span>
             <span className="whitespace-nowrap font-serif text-[30px] text-ink">{formatAED(q.total)}</span>
           </p>
-          <Link href="/checkout" className={primaryBtn}>
-            <MaskIcon src="/icons/lock.svg" size={14} />
-            Continue to checkout
-          </Link>
-          <Link
-            href="/checkout?pay=apple-pay"
-            className="t-ui flex items-center justify-center whitespace-pre rounded-full bg-ink py-4 text-bg transition-opacity hover:opacity-90"
-          >
-            Pay with  Apple Pay
-          </Link>
+          {soldOut.length > 0 ? (
+            <p role="alert" className="rounded-lg bg-oxblood/8 px-4 py-3 text-[13px] leading-[1.4] text-oxblood">
+              {soldOut.map((l) => l.name).join(", ")} {soldOut.length === 1 ? "has" : "have"} just sold out. Remove {soldOut.length === 1 ? "it" : "them"} to
+              check out.
+            </p>
+          ) : (
+            <>
+              <Link href="/checkout" className={primaryBtn}>
+                <MaskIcon src="/icons/lock.svg" size={14} />
+                Continue to checkout
+              </Link>
+              <Link
+                href="/checkout?pay=apple-pay"
+                className="t-ui flex items-center justify-center whitespace-pre rounded-full bg-ink py-4 text-bg transition-opacity hover:opacity-90"
+              >
+                Pay with  Apple Pay
+              </Link>
+            </>
+          )}
           <p className="text-[12px] leading-[1.2] tracking-[0.01em] text-muted">Have a discount or gift card? Add it at checkout.</p>
           <TrustList className="pt-1.5" />
         </aside>
@@ -184,6 +195,7 @@ function GiftCardRow({ line: l }: { line: BagLine }) {
 
 function BagRow({ line: l }: { line: BagLine }) {
   const { setTailored, remove, moveToWishlist } = useBag();
+  const { settings } = useStore();
   if (l.kind === "gift-card") return <GiftCardRow line={l} />;
   const href = `/products/${l.slug}`;
   const link = rowLink;
@@ -202,7 +214,7 @@ function BagRow({ line: l }: { line: BagLine }) {
         </div>
         <p className="text-[13px] leading-[1.2] tracking-[0.01em] text-muted">{l.detail}</p>
         <p className="flex flex-wrap items-center gap-2 rounded-full border border-ink/25 px-3 py-[7px] text-[12px] leading-[1.2] tracking-[0.01em] text-ink">
-          <span className="whitespace-nowrap">Blouse: {l.tailored ? `Tailored to measure (+${formatAED(BLOUSE_TAILORING_AED)})` : "Unstitched"}</span>
+          <span className="whitespace-nowrap">Blouse: {l.tailored ? `Tailored to measure (+${formatAED(settings.tailoringAed)})` : "Unstitched"}</span>
           <button
             type="button"
             className="underline underline-offset-2 hover:text-primary"
@@ -212,9 +224,13 @@ function BagRow({ line: l }: { line: BagLine }) {
             Change
           </button>
         </p>
-        <p className="text-[12px] leading-[1.2] tracking-[0.01em] text-gold">
-          {l.tailored ? "We'll ask for measurements after you order" : "Only 1 available · held for 30 min"}
-        </p>
+        {l.soldOut ? (
+          <p className="text-[12px] font-medium leading-[1.2] tracking-[0.01em] text-oxblood">Sold out</p>
+        ) : (
+          <p className="text-[12px] leading-[1.2] tracking-[0.01em] text-gold">
+            {l.tailored ? "We'll ask for measurements after you order" : "Only 1 available"}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-5 pt-2.5">
           <button type="button" className={`flex items-center gap-1.5 ${link}`} onClick={() => moveToWishlist(l.slug)}>
             <MaskIcon src="/images/product/heart.svg" size={16} />

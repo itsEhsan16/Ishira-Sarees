@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
 import { occasionCta } from "@/content/collections";
 import { ArrowIcon } from "@/components/ui/primitives";

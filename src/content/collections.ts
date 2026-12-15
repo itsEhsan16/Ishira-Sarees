@@ -1,8 +1,8 @@
 // Collections page data — Figma 103:1921 "Ishira — Collections".
-// Saree counts and the featured sarees come from the Shop catalogue, so this
+// Saree counts and the featured sarees come from the live catalogue, so this
 // page always agrees with /shop.
 
-import { catalogue, type CategoryId } from "@/content/shop";
+import type { CategoryId, ShopProduct } from "@/content/shop";
 
 export const collectionsIntro = {
   breadcrumb: [
@@ -81,20 +81,32 @@ const features: Feature[] = [
   },
 ];
 
-const bySlug = new Map(catalogue.map((p) => [p.slug, p]));
+/** The three collections, with counts and featured sarees from the live catalogue. */
+export function collectionFeatures(catalogue: ShopProduct[]) {
+  const bySlug = new Map(catalogue.map((p) => [p.slug, p]));
+  return features.map((f) => {
+    const all = collectionProducts(catalogue, f.id);
+    const picked = f.featured.map((s) => bySlug.get(s)).filter((p): p is ShopProduct => !!p && p.stock > 0);
+    // fill with other sarees from the collection if a featured one has sold or gone
+    const products = [...picked, ...all.filter((p) => p.stock > 0 && !picked.includes(p))].slice(0, f.featured.length);
+    return {
+      ...f,
+      count: all.length,
+      href: `/shop?category=${f.id}`,
+      page: `/collections/${f.anchor}`,
+      products,
+    };
+  });
+}
 
-export const collectionFeatures = features.map((f) => ({
-  ...f,
-  count: catalogue.filter((p) => p.categories.includes(f.id)).length,
-  href: `/shop?category=${f.id}`,
-  page: `/collections/${f.anchor}`,
-  products: f.featured.map((s) => bySlug.get(s)!).filter(Boolean),
-}));
+export type CollectionFeatureData = ReturnType<typeof collectionFeatures>[number];
 
-export const getCollection = (slug: string) => collectionFeatures.find((f) => f.anchor === slug);
+export const collectionAnchors = () => features.map((f) => f.anchor);
+
+export const getCollection = (catalogue: ShopProduct[], slug: string) => collectionFeatures(catalogue).find((f) => f.anchor === slug);
 
 /** Every saree in a collection, best first. */
-export const collectionProducts = (id: CategoryId) =>
+export const collectionProducts = (catalogue: ShopProduct[], id: CategoryId) =>
   catalogue.filter((p) => p.categories.includes(id)).sort((a, b) => a.rank - b.rank);
 
 // Each butti links to the Shop filtered by the closest motif filter.

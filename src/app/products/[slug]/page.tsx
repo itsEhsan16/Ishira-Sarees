@@ -9,19 +9,21 @@ import ProductCard from "@/components/ui/ProductCard";
 import ProductGallery from "@/components/product/ProductGallery";
 import ProductInfo from "@/components/product/ProductInfo";
 import WovenDetails from "@/components/product/WovenDetails";
-import { getProduct, productSlugs, relatedTo } from "@/content/product";
+import { relatedTo, toDetail } from "@/content/product";
+import { getActiveProduct, getCatalogue, getCategories } from "@/lib/catalogue";
 
-export function generateStaticParams() {
-  return productSlugs().map((slug) => ({ slug }));
+export async function generateStaticParams() {
+  return (await getCatalogue()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata(props: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
-  const p = getProduct(slug);
+  const p = await getActiveProduct(slug);
   if (!p) return {};
   return {
-    title: `${p.name} — ${p.tagline} | Ishira`,
-    description: `${p.description} Delivered across the UAE.`,
+    title: p.seoTitle || `${p.name} — ${p.tagline} | Ishira`,
+    description: p.seoDescription || `${p.description} Delivered across the UAE.`,
+    openGraph: { images: [p.image] },
   };
 }
 
@@ -48,9 +50,25 @@ export default function ProductPage(props: PageProps<"/products/[slug]">) {
 // motion has been set up, so it must render fully visible on its own.
 async function ProductBody({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
   const { slug } = await params;
-  const p = getProduct(slug);
-  if (!p) notFound();
-  const related = relatedTo(p);
+  const [stored, categories, catalogue] = await Promise.all([getActiveProduct(slug), getCategories(), getCatalogue()]);
+  if (!stored) notFound();
+  const p = toDetail(stored, categories);
+  const related = relatedTo(p, catalogue);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: p.name,
+    description: p.description,
+    image: p.gallery.map((g) => g.src),
+    sku: p.slug,
+    brand: { "@type": "Brand", name: "Ishira" },
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "AED",
+      price: p.priceAed,
+      availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+    },
+  };
 
   const crumbs = [
     { label: "Home", href: "/" },
@@ -60,6 +78,7 @@ async function ProductBody({ params }: { params: PageProps<"/products/[slug]">["
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="container-x flex flex-col gap-7 pt-8" aria-label={p.name}>
         <nav aria-label="Breadcrumb" className="t-label text-muted">
           <ol className="flex flex-wrap gap-3">
@@ -85,23 +104,25 @@ async function ProductBody({ params }: { params: PageProps<"/products/[slug]">["
 
       <WovenDetails items={p.woven} />
 
-      <section className="container-x pb-section pt-section" aria-labelledby="related-title">
-        <div className="flex items-end justify-between gap-6">
-          <h2 id="related-title" className="t-heading-l text-ink">
-            You may also like
-          </h2>
-          <Link href={`/shop?category=${p.categoryId}`} className="t-ui whitespace-nowrap text-ink underline underline-offset-4">
-            View all {p.categoryLabel.toLowerCase()}
-          </Link>
-        </div>
-        <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-          {related.map((r) => (
-            <li key={r.slug}>
-              <ProductCard product={r} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      {related.length > 0 && (
+        <section className="container-x pb-section pt-section" aria-labelledby="related-title">
+          <div className="flex items-end justify-between gap-6">
+            <h2 id="related-title" className="t-heading-l text-ink">
+              You may also like
+            </h2>
+            <Link href={`/shop?category=${p.categoryId}`} className="t-ui whitespace-nowrap text-ink underline underline-offset-4">
+              View all {p.categoryLabel.toLowerCase()}
+            </Link>
+          </div>
+          <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            {related.map((r) => (
+              <li key={r.slug}>
+                <ProductCard product={r} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

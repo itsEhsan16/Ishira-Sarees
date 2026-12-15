@@ -1,9 +1,9 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
-import { collectionFeatures, collectionsIntro } from "@/content/collections";
+import { collectionsIntro, type CollectionFeatureData } from "@/content/collections";
 
 /** Figma 103:1934 — Section / Header: breadcrumb, title, intro and the collection index. */
-export default function CollectionsHeader() {
+export default function CollectionsHeader({ collections }: { collections: CollectionFeatureData[] }) {
   return (
     <section className="container-x flex flex-col gap-5 pb-section pt-section" aria-labelledby="collections-title">
       <nav aria-label="Breadcrumb" className="t-label text-muted">
@@ -39,7 +39,7 @@ export default function CollectionsHeader() {
 
       {/* Index — jumps to each collection below */}
       <ol className="grid gap-6 pt-10 md:grid-cols-3" data-stagger>
-        {collectionFeatures.map((c) => (
+        {collections.map((c) => (
           <li key={c.id}>
             <a href={`#${c.anchor}`} className="group flex items-baseline gap-4 border-t border-ink/15 pt-5">
               <span className="t-label text-gold">{c.number}</span>

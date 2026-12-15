@@ -112,8 +112,11 @@ export function RadioCard({
   note,
   price,
   disabled,
+  value,
 }: {
   name: string;
+  /** What the form sends when this one is picked (defaults to the title). */
+  value?: string;
   checked: boolean;
   onChange: () => void;
   title: string;
@@ -127,7 +130,7 @@ export function RadioCard({
         checked ? "border-[1.5px] border-primary bg-sand/30" : "border border-ink/22"
       } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-ink/45"}`}
     >
-      <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} disabled={disabled} />
+      <input type="radio" name={name} value={value ?? title} className="sr-only" checked={checked} onChange={onChange} disabled={disabled} />
       <Dot on={checked} />
       <span className="flex flex-1 flex-col gap-0.5">
         <span className="text-[14px] tracking-[0.01em] text-ink">{title}</span>

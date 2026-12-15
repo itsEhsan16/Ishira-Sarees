@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { nav } from "@/content/home";
 import { Emblem } from "@/components/ui/primitives";
 import { useLenis } from "@/components/motion/SmoothScroll";
@@ -15,9 +14,14 @@ import { useBag } from "@/components/bag/BagProvider";
  * PageMotion glides it into the compact centred logo as you scroll
  * ([data-brand-*]). Other pages show the compact logo straight away.
  */
+const noop = () => () => {};
+
 export default function Nav({ tagline = true, glide = false }: { tagline?: boolean; glide?: boolean }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  // Read the path in the browser only. usePathname() would make every page with
+  // a dynamic segment wait for the URL before it can prerender. Nav sits inside
+  // each page, so it mounts again on every page change.
+  const pathname = useSyncExternalStore(noop, () => window.location.pathname, () => null);
   const lenis = useLenis();
   const { count } = useBag();
   // "Bag" shows a live count, e.g. "Bag (2)".
@@ -32,9 +36,9 @@ export default function Nav({ tagline = true, glide = false }: { tagline?: boole
   return (
     <>
       {/* Fixed bar */}
-      <header className={`fixed inset-x-0 top-0 z-40 h-[72px] ${glide ? "" : "border-b border-ink/10 bg-bg"}`} data-hero-nav>
-        {glide && <div aria-hidden data-header-bg className="absolute inset-0 border-b border-ink/10 bg-bg opacity-0" />}
-        <nav className="container-x t-nav relative flex h-full items-center justify-between text-ink" aria-label="Primary">
+      {/* A solid bar in the theme colour on every page; the logo sits on the light page below it. */}
+      <header className="fixed inset-x-0 top-0 z-40 h-[72px] bg-primary" data-hero-nav>
+        <nav className="container-x t-nav relative flex h-full items-center justify-between text-ivory" aria-label="Primary">
           <ul className="hidden gap-7 md:flex" data-hero-links>
             {nav.links.map((l) => (
               <li key={l.label}>
@@ -59,8 +63,9 @@ export default function Nav({ tagline = true, glide = false }: { tagline?: boole
             Menu
           </button>
           <ul className="flex gap-7" data-hero-links>
-            {nav.actions.map((l, i) => (
-              <li key={l.label} className={i < 2 ? "hidden md:block" : ""}>
+            {nav.actions.map((l) => (
+              // phones show only the bag; the rest are in the menu
+              <li key={l.label} className={l.href === "/bag" ? "" : "hidden md:block"}>
                 <Link href={l.href} className="link-u" aria-current={pathname === l.href ? "page" : undefined}>
                   {label(l)}
                 </Link>
@@ -88,7 +93,7 @@ export default function Nav({ tagline = true, glide = false }: { tagline?: boole
 
       {/* Large brand (homepage) — fixed once JS runs, scrolls away without it */}
       {glide && (
-        <div className="brand-layer pointer-events-none inset-x-0 top-[43px] z-50 flex flex-col items-center gap-[7px]" data-hero-nav>
+        <div className="brand-layer pointer-events-none inset-x-0 top-[96px] z-50 flex flex-col items-center gap-[7px]" data-hero-nav>
           <Link
             href="/"
             aria-label="Ishira — home"
@@ -111,7 +116,7 @@ export default function Nav({ tagline = true, glide = false }: { tagline?: boole
       {!tagline && <div aria-hidden className="h-[72px]" />}
       <div className={`container-x pb-2 ${glide ? "" : "pt-[calc(72px+20px)]"} ${tagline ? "" : "hidden"}`}>
         {/* room for the large brand */}
-        {glide && <div aria-hidden className="h-[calc(43px+min(231px,44vw)*920/1565+7px+clamp(31px,4.08vw,58.8px)+4px)]" />}
+        {glide && <div aria-hidden className="h-[calc(96px+min(231px,44vw)*920/1565+7px+clamp(31px,4.08vw,58.8px)+4px)]" />}
         <div className="t-label flex w-full flex-col items-center gap-2 text-center text-primary md:flex-row md:justify-between md:text-left">
           <p data-hero-tag="left">{nav.taglineLeft}</p>
           <p data-hero-tag="right">{nav.taglineRight}</p>

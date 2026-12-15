@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import type { ProductDetail } from "@/content/product";
 
 /** Figma 105:2020 — Section / Woven Details */

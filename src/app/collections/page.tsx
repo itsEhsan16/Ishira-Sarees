@@ -8,6 +8,7 @@ import CollectionFeature from "@/components/collections/CollectionFeature";
 import ShopByMotif from "@/components/collections/ShopByMotif";
 import OccasionCta from "@/components/collections/OccasionCta";
 import { collectionFeatures } from "@/content/collections";
+import { getCatalogue } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
   title: "Collections — Bridal, Soft Silk & Heritage Revival | Ishira",
@@ -16,14 +17,15 @@ export const metadata: Metadata = {
 };
 
 /** Figma 103:1921 — Ishira — Collections */
-export default function CollectionsPage() {
+export default async function CollectionsPage() {
+  const collections = collectionFeatures(await getCatalogue());
   return (
     <PageMotion>
       <Nav tagline={false} />
       <main>
-        <CollectionsHeader />
+        <CollectionsHeader collections={collections} />
         <ZariBorder variant="zari-footer" />
-        {collectionFeatures.map((f, i) => (
+        {collections.map((f, i) => (
           <CollectionFeature key={f.id} feature={f} flip={i % 2 === 1} />
         ))}
         <ShopByMotif />

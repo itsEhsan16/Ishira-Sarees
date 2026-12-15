@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { bestsellers } from "@/content/home";
+import { useStore } from "@/components/store/StoreProvider";
 import { ArrowIcon, SectionHeader } from "@/components/ui/primitives";
 import ProductCard from "@/components/ui/ProductCard";
 
 /** Figma 77:1652 — Section / Bestsellers (carousel) */
 export default function Bestsellers() {
+  const { products } = useStore();
+  // featured sarees chosen in the admin, in their featured order
+  const bestsellers = products.filter((p) => p.isFeatured);
   const track = useRef<HTMLUListElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
 
@@ -51,6 +54,7 @@ export default function Bestsellers() {
     };
   }, []);
 
+  if (!bestsellers.length) return null;
   return (
     <section className="container-x flex flex-col items-start gap-6 pt-section" aria-labelledby="bestsellers-label">
       <SectionHeader label="Bestsellers" link={{ label: "View Shop", href: "/shop" }} />

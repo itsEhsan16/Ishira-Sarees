@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageMotion from "@/components/motion/PageMotion";
@@ -10,18 +10,19 @@ import OccasionCta from "@/components/collections/OccasionCta";
 import PageHeader from "@/components/ui/PageHeader";
 import ProductCard from "@/components/ui/ProductCard";
 import { ArrowLink } from "@/components/ui/primitives";
-import { collectionFeatures, collectionProducts, getCollection } from "@/content/collections";
+import { collectionAnchors, collectionFeatures, collectionProducts, getCollection } from "@/content/collections";
+import { getCatalogue } from "@/lib/catalogue";
 
 // Every slug is prerendered below. Render the whole page at once (no streamed
 // part) so the scroll reveals in PageMotion find all their elements.
 export const instant = false;
 
 export function generateStaticParams() {
-  return collectionFeatures.map((f) => ({ slug: f.anchor }));
+  return collectionAnchors().map((slug) => ({ slug }));
 }
 
 export async function generateMetadata(props: PageProps<"/collections/[slug]">): Promise<Metadata> {
-  const f = getCollection((await props.params).slug);
+  const f = getCollection(await getCatalogue(), (await props.params).slug);
   if (!f) return {};
   return {
     title: `${f.title} Kanjivaram Sarees | Ishira`,
@@ -35,10 +36,11 @@ export async function generateMetadata(props: PageProps<"/collections/[slug]">):
  * every saree in it, links to the other two collections, then the occasion CTA.
  */
 export default async function CollectionPage(props: PageProps<"/collections/[slug]">) {
-  const f = getCollection((await props.params).slug);
+  const catalogue = await getCatalogue();
+  const f = getCollection(catalogue, (await props.params).slug);
   if (!f) notFound();
-  const products = collectionProducts(f.id);
-  const others = collectionFeatures.filter((o) => o.id !== f.id);
+  const products = collectionProducts(catalogue, f.id);
+  const others = collectionFeatures(catalogue).filter((o) => o.id !== f.id);
 
   return (
     <PageMotion>

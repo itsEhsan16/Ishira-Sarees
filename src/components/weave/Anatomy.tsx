@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { anatomy } from "@/content/weave";
 
 /** Figma 107:2059 — Section / Anatomy: dark panel, saree photo with numbered parts. */

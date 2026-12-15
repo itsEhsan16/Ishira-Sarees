@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { weaveHero } from "@/content/weave";
 import { MaskIcon } from "@/components/ui/primitives";
 

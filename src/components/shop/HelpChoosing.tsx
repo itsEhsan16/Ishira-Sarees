@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { helpChoosing } from "@/content/shop";
 import { PillButton } from "@/components/ui/primitives";
 

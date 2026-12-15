@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { authenticity } from "@/content/weave";
 
 /** Figma 107:2082 — Section / Authenticity: four signs, gold corner ornaments. */

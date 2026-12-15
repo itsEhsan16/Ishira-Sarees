@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { instagram } from "@/content/home";
 
 /** Figma 77:1764 — Section / Instagram. Equal square posts, no scroll motion; a post grows on hover. */

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SmartImage";
 import { useState } from "react";
 import { GIFT_MESSAGE_MAX } from "@/content/bag";
 import { giftCards } from "@/content/pages";
@@ -14,7 +14,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Pick an amount, say who it's for, add it to the bag.
- * TODO(client): the card code and email are sent by the backend after payment.
+ * After payment the server creates the code and emails it on the chosen day.
  */
 export default function GiftCardForm() {
   const { addGiftCard } = useBag();
